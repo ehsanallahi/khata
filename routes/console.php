@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function (): void {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// FR-9.3: nightly drift check of the balance cache. A non-zero exit is a
+// failed scheduled task, surfaced as a failure rather than silently fixed.
+Schedule::command('ledger:balances')->dailyAt('02:00')->withoutOverlapping();

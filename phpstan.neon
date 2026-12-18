@@ -12,7 +12,5 @@ parameters:
         - tests/Support
         - tests/TestCase.php
         - packages/ledger/src
-    excludePaths:
-        analyseAndScan:
-            - packages/ledger/src/.gitkeep
+        - packages/ledger/tests/Fakes
     tmpDir: storage/framework/cache/phpstan

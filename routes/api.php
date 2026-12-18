@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\JournalEntryController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -26,6 +27,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('auth/tenant', [AuthController::class, 'switchTenant'])->name('auth.tenant');
 
     Route::middleware('tenant')->group(function (): void {
-        // Tenant-owned resources arrive from phase 2 onward.
+        Route::get('journal-entries', [JournalEntryController::class, 'index'])->name('journal-entries.index');
+        Route::post('journal-entries', [JournalEntryController::class, 'store'])->name('journal-entries.store');
+        Route::get('journal-entries/{journalEntry}', [JournalEntryController::class, 'show'])->name('journal-entries.show');
+        Route::patch('journal-entries/{journalEntry}', [JournalEntryController::class, 'update'])->name('journal-entries.update');
+        Route::delete('journal-entries/{journalEntry}', [JournalEntryController::class, 'destroy'])->name('journal-entries.destroy');
+        Route::post('journal-entries/{journalEntry}/post', [JournalEntryController::class, 'post'])->name('journal-entries.post');
+        Route::post('journal-entries/{journalEntry}/reverse', [JournalEntryController::class, 'reverse'])->name('journal-entries.reverse');
     });
 });

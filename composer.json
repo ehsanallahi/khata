@@ -36,7 +36,8 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Tests\\": "tests/"
+            "Tests\\": "tests/",
+            "RaviStack\\Ledger\\Tests\\": "packages/ledger/tests/"
         }
     },
     "scripts": {

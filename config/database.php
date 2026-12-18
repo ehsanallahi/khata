@@ -99,6 +99,10 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // §2: timestamps are UTC in storage. Without this the session uses
+            // the server's zone, and Laravel's offset-less timestamp strings
+            // are read in it — shifting every timestamptz by that offset.
+            'timezone' => 'UTC',
         ],
 
         'sqlsrv' => [

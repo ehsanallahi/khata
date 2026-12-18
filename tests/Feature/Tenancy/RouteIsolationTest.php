@@ -84,9 +84,9 @@ it('denies a user of one tenant access to another tenant\'s record', function (s
     $theirs = Tenant::factory()->create();
     $user = User::factory()->memberOf($mine)->create();
 
-    [$method, $uri] = IsolationCases::all()[$routeName]($theirs);
+    $case = IsolationCases::all()[$routeName]($theirs);
 
-    $response = $this->actingAsMember($user, $mine)->json($method, $uri);
+    $response = $this->actingAsMember($user, $mine)->json($case[0], $case[1], $case[2] ?? []);
 
     expect($response->status())->toBeIn([403, 404]);
 })->with(fn (): array => array_keys(IsolationCases::all()));

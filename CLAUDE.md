@@ -34,8 +34,9 @@ read — flag anything subtle in those diffs rather than relying on a green suit
 
 | Phase | Status |
 | --- | --- |
-| 1. Foundations | done — awaiting review |
-| 2–7 | not started |
+| 1. Foundations | done |
+| 2. Ledger package | done — awaiting review ([docs/phase-2-review.md](docs/phase-2-review.md)) |
+| 3–7 | not started |
 
 ## Architecture
 
@@ -58,8 +59,25 @@ read — flag anything subtle in those diffs rather than relying on a green suit
   `app(TenantContext::class)->runAs($tenant, fn () => ...)`. Never use
   `WithoutModelEvents` in seeders — model events stamp `tenant_id`.
 - **Domain rule violations** throw a subclass of `App\Exceptions\DomainRuleViolation`
-  with a stable `code`, rendered as 422 `{ "message", "code" }`. The SPA switches on
-  `code`, never on the message.
+  (app) or `RaviStack\Ledger\Exceptions\LedgerException` (package), each with a stable
+  `code`, rendered as `{ "message", "code" }`. The SPA switches on `code`, never on the
+  message. Every code needs an entry in `resources/js/i18n/en.ts` (a test enforces it).
+
+## Posting — how every module writes to the ledger
+
+- Build a `RaviStack\Ledger\Journal\JournalEntry` (use `JournalEntryBuilder` for
+  anything with foreign currency, so base amounts are apportioned without rounding
+  drift) and hand it to `App\Actions\Journal\PostJournalEntry`. Never insert into
+  `journal_entries` / `journal_lines` directly.
+- The flow is fixed: insert as draft → insert lines → flip to posted. The database
+  triggers depend on it (lines cannot be added to a posted entry).
+- `JournalEntryPosted` is dispatched inside the transaction; `ProjectAccountBalances`
+  updates `account_period_balances` synchronously. Event discovery is **off**
+  (`withEvents(discover: false)`) — register listeners explicitly, or they run twice.
+- `account_period_balances` is a cache. `php artisan ledger:balances` checks it against
+  the journal (exit 1 on drift); `--rebuild` recomputes it.
+- New posting paths (invoice issue, payments, bank matches) must be added to the
+  dataset in `tests/Feature/Invariants/ClosedPeriodsRejectPostingsTest.php`.
 
 ## Conventions
 
@@ -87,14 +105,16 @@ pg_ctl -D C:\Users\ADMIN\devtools\pgdata -l C:\Users\ADMIN\devtools\pgdata\serve
 ```
 
 Databases `khata` (dev) and `khata_test` (tests) on `localhost:5432`, user and password
-`postgres`. Local queue, cache and session use the database driver; Redis is not
+`postgres`. The connection pins `timezone=UTC`; the local server's own zone is
+Asia/Karachi, and without the pin every `timestamptz` shifts by five hours. Local queue, cache and session use the database driver; Redis is not
 installed. Tests run against real PostgreSQL, never SQLite — the invariants depend on
 Postgres constraints and triggers.
 
 ## Commands — all must pass before a phase gate
 
 ```
-composer test          # Pest (Unit, Feature, Ledger suites)
+composer test          # Pest (Unit, Feature, Ledger suites), ~2 min: the invariant
+                       # tests post thousands of entries. LEDGER_SEED=<n> replays one.
 composer lint          # Pint --test
 composer analyse       # PHPStan level 8 (Larastan)
 npm run lint           # ESLint
@@ -105,6 +125,11 @@ npm run build          # Vite production build
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the same set and fails on
 any one of them.
+
+## Gotchas
+
+- Python on this machine defaults to cp1252. Run scripts with `PYTHONUTF8=1` or pass
+  `encoding='utf-8'`, or non-ASCII characters get written as invalid UTF-8.
 
 ## Commits
 

@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Support\Tenancy;
 
+use App\Actions\Accounts\SeedDefaultChart;
+use App\Actions\Journal\CreateDraftEntry;
+use App\Actions\Periods\OpenFiscalYear;
+use App\Ledger\EntryInput;
+use App\Models\Account;
 use App\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Closure;
+use RaviStack\Ledger\Money\Currency;
+use Tests\Support\Ledger\LedgerFixtures;
 
 /**
  * One entry per tenant-scoped API route that addresses a record by id
@@ -20,7 +27,7 @@ use Closure;
 final class IsolationCases
 {
     /**
-     * @return array<string, Closure(Tenant): array{0: string, 1: string}>
+     * @return array<string, Closure(Tenant): array{0: string, 1: string, 2?: array<string, mixed>}>
      */
     public static function all(): array
     {
@@ -31,6 +38,22 @@ final class IsolationCases
                 'GET',
                 '/api/v1/_testing/probes/'.self::probeIn($other),
             ],
+
+            'journal-entries.show' => fn (Tenant $other): array => [
+                'GET', '/api/v1/journal-entries/'.self::draftIn($other),
+            ],
+            'journal-entries.update' => fn (Tenant $other): array => [
+                'PATCH', '/api/v1/journal-entries/'.self::draftIn($other), ['description' => 'hijacked'],
+            ],
+            'journal-entries.destroy' => fn (Tenant $other): array => [
+                'DELETE', '/api/v1/journal-entries/'.self::draftIn($other),
+            ],
+            'journal-entries.post' => fn (Tenant $other): array => [
+                'POST', '/api/v1/journal-entries/'.self::draftIn($other).'/post',
+            ],
+            'journal-entries.reverse' => fn (Tenant $other): array => [
+                'POST', '/api/v1/journal-entries/'.self::postedIn($other).'/reverse',
+            ],
         ];
     }
 
@@ -40,5 +63,39 @@ final class IsolationCases
             $tenant,
             fn (): int => Probe::query()->create(['label' => 'theirs'])->id,
         );
+    }
+
+    private static function draftIn(Tenant $tenant): int
+    {
+        return self::ledgerTenant($tenant, function (): int {
+            $payload = LedgerFixtures::payload();
+
+            return app(CreateDraftEntry::class)->execute(
+                EntryInput::toEntry($payload, new Currency('USD')),
+            )->id;
+        });
+    }
+
+    private static function postedIn(Tenant $tenant): int
+    {
+        return self::ledgerTenant($tenant, fn (): int => LedgerFixtures::post()->id);
+    }
+
+    /**
+     * Give a bare factory tenant a chart and an open fiscal year, then run
+     * $callback as that tenant.
+     *
+     * @param  Closure(): int  $callback
+     */
+    private static function ledgerTenant(Tenant $tenant, Closure $callback): int
+    {
+        return app(TenantContext::class)->runAs($tenant, function () use ($callback): int {
+            if (! Account::query()->exists()) {
+                app(SeedDefaultChart::class)->execute();
+                app(OpenFiscalYear::class)->execute(2026);
+            }
+
+            return $callback();
+        });
     }
 }

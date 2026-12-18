@@ -10,6 +10,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use RaviStack\Ledger\Exceptions\LedgerException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -19,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         apiPrefix: 'api/v1',
     )
+    // Listeners are registered explicitly (LedgerServiceProvider). Discovery
+    // would register them a second time, and a balance projection that runs
+    // twice double-counts every posting.
+    ->withEvents(discover: false)
     ->withMiddleware(function (Middleware $middleware): void {
         // Sanctum SPA cookie authentication: session + CSRF on API requests
         // that come from the SPA's own origin.
@@ -47,5 +52,13 @@ return Application::configure(basePath: dirname(__DIR__))
             $e->status(),
         ));
 
-        $exceptions->dontReport(DomainRuleViolation::class);
+        // Ledger package rules (unbalanced entry, closed period, posted entry
+        // edited, ...) render the same way. The package cannot extend the
+        // app's exception class, so it gets its own renderer.
+        $exceptions->render(fn (LedgerException $e): JsonResponse => new JsonResponse(
+            ['message' => $e->getMessage(), 'code' => $e->errorCode()],
+            422,
+        ));
+
+        $exceptions->dontReport([DomainRuleViolation::class, LedgerException::class]);
     })->create();
