@@ -1,0 +1,18 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - app
+        - bootstrap/app.php
+        - config
+        - database
+        - routes
+        - tests/Support
+        - tests/TestCase.php
+        - packages/ledger/src
+    excludePaths:
+        analyseAndScan:
+            - packages/ledger/src/.gitkeep
+    tmpDir: storage/framework/cache/phpstan
