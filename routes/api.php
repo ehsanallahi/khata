@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\JournalEntryController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PeriodController;
 use App\Http\Controllers\Api\V1\ReconciliationController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\TaxRateController;
 use App\Http\Controllers\Api\V1\TrialBalanceController;
 use App\Http\Controllers\Api\V1\VendorController;
@@ -164,6 +165,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::delete('bank-rules/{bankRule}', [BankRuleController::class, 'destroy'])->name('bank-rules.destroy');
 
         Route::get('reports/trial-balance', TrialBalanceController::class)->name('reports.trial-balance');
+        Route::get('reports/profit-loss', [ReportController::class, 'profitLoss'])->name('reports.profit-loss');
+        Route::get('reports/balance-sheet', [ReportController::class, 'balanceSheet'])->name('reports.balance-sheet');
+        Route::get('reports/general-ledger', [ReportController::class, 'generalLedger'])->name('reports.general-ledger');
+        Route::get('reports/aged-receivables', [ReportController::class, 'agedReceivables'])->name('reports.aged-receivables');
+        Route::get('reports/aged-payables', [ReportController::class, 'agedPayables'])->name('reports.aged-payables');
+        Route::get('reports/tax-summary', [ReportController::class, 'taxSummary'])->name('reports.tax-summary');
 
         Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });

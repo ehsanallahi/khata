@@ -52,6 +52,7 @@ onMounted(load);
                 </label>
                 <button type="submit" class="rounded border border-slate-300 px-3 py-1 hover:bg-slate-100">{{ t('common.apply') }}</button>
                 <a :href="store.exportUrl" class="rounded border border-slate-300 px-3 py-1 hover:bg-slate-100">{{ t('common.export_csv') }}</a>
+                <a :href="store.exportPdfUrl" class="rounded border border-slate-300 px-3 py-1 hover:bg-slate-100">{{ t('reports.export_pdf') }}</a>
             </form>
         </header>
 

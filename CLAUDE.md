@@ -39,7 +39,8 @@ read — flag anything subtle in those diffs rather than relying on a green suit
 | 3. Chart of accounts and journal UI | done ([docs/phase-3-review.md](docs/phase-3-review.md)) |
 | 4. Sales and purchases | done ([docs/phase-4-review.md](docs/phase-4-review.md)) |
 | 5. Banking and reconciliation | backend and SPA done — awaiting review ([docs/phase-5-review.md](docs/phase-5-review.md)) |
-| 6–7 | not started |
+| 6. Reporting | backend and SPA done — awaiting review ([docs/phase-6-review.md](docs/phase-6-review.md)) |
+| 7. Currency, demo data and release | not started |
 
 ## Architecture
 

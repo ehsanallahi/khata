@@ -20,7 +20,7 @@ final class TrialBalanceRequest extends FormRequest
         return [
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'export' => ['nullable', 'in:csv'],
+            'export' => ['nullable', 'in:csv,pdf'],
         ];
     }
 }

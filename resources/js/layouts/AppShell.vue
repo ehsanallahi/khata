@@ -48,7 +48,18 @@ const navigation: { heading: MessageKey | null; items: NavItem[] }[] = [
         items: [
             { to: '/journal', label: 'nav.journal' },
             { to: '/accounts', label: 'nav.accounts' },
+        ],
+    },
+    {
+        heading: 'nav.reports',
+        items: [
             { to: '/reports/trial-balance', label: 'nav.trial_balance' },
+            { to: '/reports/profit-loss', label: 'nav.profit_loss' },
+            { to: '/reports/balance-sheet', label: 'nav.balance_sheet' },
+            { to: '/reports/general-ledger', label: 'nav.general_ledger' },
+            { to: '/reports/aged-receivables', label: 'nav.aged_receivables' },
+            { to: '/reports/aged-payables', label: 'nav.aged_payables' },
+            { to: '/reports/tax-summary', label: 'nav.tax_summary' },
         ],
     },
     {
