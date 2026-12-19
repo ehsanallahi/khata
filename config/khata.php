@@ -20,4 +20,15 @@ return [
 
     'signed_url_minutes' => 10,
 
+    /*
+    | FR-8.3 scheduled exchange-rate fetch. Off by default: rates are then
+    | entered by hand. Set KHATA_RATES_PROVIDER=frankfurter to fetch ECB
+    | reference rates daily (rates:fetch); a recorded rate is never replaced.
+    */
+
+    'rates' => [
+        'provider' => env('KHATA_RATES_PROVIDER') ?: null,
+        'frankfurter_url' => env('KHATA_FRANKFURTER_URL', 'https://api.frankfurter.app'),
+    ],
+
 ];

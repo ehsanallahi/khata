@@ -34,10 +34,17 @@ export const useSettingsStore = defineStore('settings', () => {
 
     /** Periods grouped by fiscal year, newest year first. */
     const years = computed(() => {
-        const groups = new Map<number, { id: number; startsOn: string; endsOn: string; periods: Period[] }>();
+        const groups = new Map<number, { id: number; startsOn: string; endsOn: string; closed: boolean; closingEntryId: number | null; periods: Period[] }>();
         for (const period of periods.value) {
             const year = period.fiscal_year;
-            const group = groups.get(year.id) ?? { id: year.id, startsOn: year.starts_on, endsOn: year.ends_on, periods: [] };
+            const group = groups.get(year.id) ?? {
+                id: year.id,
+                startsOn: year.starts_on,
+                endsOn: year.ends_on,
+                closed: year.status === 'closed',
+                closingEntryId: year.closing_entry_id,
+                periods: [],
+            };
             group.periods.push(period);
             groups.set(year.id, group);
         }
@@ -60,6 +67,28 @@ export const useSettingsStore = defineStore('settings', () => {
     async function transition(period: Period, action: PeriodAction, options?: WriteOptions): Promise<void> {
         const updated = toPeriod((await api.post<Document<PeriodResource>>(`/periods/${period.id}/${action}`, undefined, options)).data);
         periods.value = periods.value.map((existing) => (existing.id === updated.id ? updated : existing));
+    }
+
+    /**
+     * §3: revalue open foreign balances at the period end. Resolves to the
+     * revaluation entry's id, or null when nothing foreign was open (204).
+     * December's reversal may open the next year, so periods reload.
+     */
+    async function revalue(period: Period, options?: WriteOptions): Promise<number | null> {
+        const document = await api.post<Document<{ id: string; type: 'journal-entries'; attributes: Record<string, unknown> }> | undefined>(
+            `/periods/${period.id}/revalue`,
+            undefined,
+            options,
+        );
+        await loadPeriods();
+
+        return document === undefined ? null : Number(document.data.id);
+    }
+
+    /** FR-8.2: closes every period of the year and opens the next, so reload them all. */
+    async function closeYear(yearId: number, options?: WriteOptions): Promise<void> {
+        await api.post(`/fiscal-years/${yearId}/close`, undefined, options);
+        await loadPeriods();
     }
 
     const taxRates = ref<TaxRate[]>([]);
@@ -127,6 +156,8 @@ export const useSettingsStore = defineStore('settings', () => {
         loading,
         loaded,
         loadPeriods,
+        closeYear,
+        revalue,
         transition,
         taxRates,
         activeTaxRates,

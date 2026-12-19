@@ -106,6 +106,12 @@ it('reconciles trial balance, profit and loss, balance sheet, and general ledger
         DB::table('journal_lines')->insert($lineRows);
     }
 
+    // The posting triggers plan their per-row queries from table statistics.
+    // If an earlier test's rollback left autovacuum recording these tables as
+    // empty, they would scan instead of using indexes and this update would
+    // run for many minutes. ANALYZE sees this transaction's own rows.
+    DB::statement('analyze journal_entries, journal_lines');
+
     DB::statement(<<<'SQL'
         update journal_entries
            set status = 'posted',

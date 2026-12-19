@@ -174,6 +174,10 @@ const reverseMessage = computed(() =>
                     </template>
                     <dt class="text-slate-600">{{ t('payments.amount') }}</dt>
                     <dd class="text-right tabular"><MoneyText :value="payment.amount" /></dd>
+                    <template v-if="payment.bank_amount.currency !== payment.currency">
+                        <dt class="text-slate-600">{{ t('payments.dialog.bank_amount') }}</dt>
+                        <dd class="text-right tabular"><MoneyText :value="payment.bank_amount" /></dd>
+                    </template>
                     <template v-if="payment.base_amount !== null && payment.base_amount.currency !== payment.currency">
                         <dt class="text-slate-600">{{ t('documents.base_total') }}</dt>
                         <dd class="text-right tabular"><MoneyText :value="payment.base_amount" /> <span class="text-xs text-slate-500">@ {{ payment.fx_rate }}</span></dd>

@@ -15,6 +15,7 @@ use App\Actions\Sales\SaveInvoiceDraft;
 use App\Ledger\EntryInput;
 use App\Models\Account;
 use App\Models\Attachment;
+use App\Models\FiscalYear;
 use App\Models\Period;
 use App\Models\Tenant;
 use App\Tenancy\TenantContext;
@@ -69,6 +70,12 @@ final class IsolationCases
             ],
             'periods.lock' => fn (Tenant $other): array => [
                 'POST', '/api/v1/periods/'.self::periodIn($other).'/lock',
+            ],
+            'periods.revalue' => fn (Tenant $other): array => [
+                'POST', '/api/v1/periods/'.self::periodIn($other).'/revalue',
+            ],
+            'fiscal-years.close' => fn (Tenant $other): array => [
+                'POST', '/api/v1/fiscal-years/'.self::ledgerTenant($other, fn (): int => FiscalYear::query()->orderBy('starts_on')->valueOrFail('id')).'/close',
             ],
 
             'journal-entries.show' => fn (Tenant $other): array => [

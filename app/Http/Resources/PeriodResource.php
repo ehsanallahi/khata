@@ -43,6 +43,7 @@ final class PeriodResource extends JsonApiResource
                 'starts_on' => $year->starts_on->format('Y-m-d'),
                 'ends_on' => $year->ends_on->format('Y-m-d'),
                 'status' => $year->status->value,
+                'closing_entry_id' => $year->closing_entry_id,
             ],
         ];
     }

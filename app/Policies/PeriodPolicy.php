@@ -28,6 +28,12 @@ final readonly class PeriodPolicy
         return in_array($this->context->role(), [TenantRole::Owner, TenantRole::Accountant], true);
     }
 
+    /** Revaluation posts entries, so it follows the posting roles. */
+    public function revalue(User $user, Period $period): bool
+    {
+        return in_array($this->context->role(), [TenantRole::Owner, TenantRole::Accountant], true);
+    }
+
     public function reopen(User $user, Period $period): bool
     {
         return $this->context->role() === TenantRole::Owner;

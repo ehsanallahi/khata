@@ -23,6 +23,10 @@ final class SystemAccounts
 
     public const string FX_GAIN_LOSS = 'fx_gain_loss';
 
+    public const string RETAINED_EARNINGS = 'retained_earnings';
+
+    public const string FX_UNREALISED = 'fx_unrealised';
+
     /** @var array<string, int> */
     private array $cache = [];
 

@@ -66,7 +66,7 @@ describe('the chart', function (): void {
     it('returns a flat list in tree order', function (): void {
         $flat = $this->actingAsMember($this->owner, $this->tenant)->getJson('/api/v1/accounts?format=flat')
             ->assertOk()
-            ->assertJsonCount(37, 'data')
+            ->assertJsonCount(38, 'data')
             ->json('data');
 
         expect(array_column(array_column(array_slice($flat, 0, 3), 'attributes'), 'code'))->toBe(['1000', '1100', '1110'])

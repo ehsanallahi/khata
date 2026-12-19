@@ -36,8 +36,11 @@ tenant-scoped route ships without a cross-tenant access test.
 | --- | --- | --- |
 | 1 | Foundations: toolchain, Postgres, Sanctum SPA auth, tenancy, CI | Done |
 | 2 | Ledger package: money, accounts, periods, entries, posting, DB constraints | Done |
-| 3 | Chart of accounts and journal UI, period close, trial balance, audit log | Done, awaiting review |
-| 4–7 | Sales and purchases, reconciliation, reports, FX and demo data | — |
+| 3 | Chart of accounts and journal UI, period close, trial balance, audit log | Done |
+| 4 | Sales and purchases: invoices, credit notes, bills, expenses, payments | Done |
+| 5 | Banking and reconciliation: statement import, matching rules | Done |
+| 6 | Reporting: financial statements and exports | Done |
+| 7 | Currency, demo data and release | In progress |
 
 ## Setup (Windows, no Docker)
 
@@ -50,7 +53,7 @@ psql -h localhost -U postgres -c "create database khata;" -c "create database kh
 
 # 2. App
 composer setup           # install, .env, key, migrate, npm install, build
-php artisan db:seed      # demo tenant + owner@khata.test / password
+php artisan db:seed      # demo tenant with twelve months of history (~35 s)
 
 # 3. Run (every time)
 pg_ctl -D C:\Users\ADMIN\devtools\pgdata -l C:\Users\ADMIN\devtools\pgdata\server.log start
@@ -58,7 +61,28 @@ php artisan serve        # API + SPA at http://localhost:8000
 npm run dev              # Vite, in a second terminal
 ```
 
-Open http://localhost:8000 and sign in as `owner@khata.test` / `password`.
+Open http://localhost:8000 and sign in as `owner@khata.test` / `password`
+(also `accountant@khata.test` and `viewer@khata.test`, same password, to see
+the role split).
+
+### The demo in ninety seconds
+
+The seeder builds Demo Trading Co: 40 customers, 300 invoices and 200 bills
+over the last twelve months, all posted through the real ledger.
+
+- **Banking → Reconciliation.** The month before last is reconciled and
+  finalised. Last month's statement is imported with nothing matched: take
+  the suggested matches, let the bank rule categorise the fee, create an
+  entry for the deposit the books don't have, and finalise once the
+  difference reaches zero.
+- **Reports.** The trial balance nets to zero. The balance sheet shows
+  retained earnings from the fiscal year that has been closed. Aged
+  receivables has overdue invoices in every bucket.
+- **Berlin Optik GmbH** is invoiced in EUR and pays into the USD account, so
+  its payments show a bank amount and realised FX on the FX gain/loss
+  account.
+- **Settings → Periods.** Close a month, revalue foreign balances at a month
+  end, or close a fiscal year (owner only).
 
 Troubleshooting:
 
@@ -72,12 +96,14 @@ Troubleshooting:
 `.env.example` expects Postgres on `localhost:5432` with user and password
 `postgres`. Local queue, cache and session use the database driver.
 
+For production, see [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Checks
 
 All of these run in CI and must pass:
 
 ```sh
-composer test        # Pest against PostgreSQL (never SQLite)
+composer test        # Pest against PostgreSQL (never SQLite), ~5 min with the demo-seeder test
 composer lint        # Pint
 composer analyse     # PHPStan level 8
 npm run lint         # ESLint

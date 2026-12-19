@@ -16,7 +16,8 @@ use Tests\Support\Ledger\RandomLedger;
 |
 | at every month end of the seeded year. Balances are taken with each type's
 | normal sign (Account::normalBalanceAsOf), so this also checks that the sign
-| conventions for the five account types are right.
+| conventions for the five account types are right. The same check on the
+| full demo seeder is in DemoSeederTest.
 */
 
 beforeEach(function (): void {

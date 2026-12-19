@@ -38,9 +38,9 @@ read — flag anything subtle in those diffs rather than relying on a green suit
 | 2. Ledger package | done ([docs/phase-2-review.md](docs/phase-2-review.md)) |
 | 3. Chart of accounts and journal UI | done ([docs/phase-3-review.md](docs/phase-3-review.md)) |
 | 4. Sales and purchases | done ([docs/phase-4-review.md](docs/phase-4-review.md)) |
-| 5. Banking and reconciliation | backend and SPA done — awaiting review ([docs/phase-5-review.md](docs/phase-5-review.md)) |
-| 6. Reporting | backend and SPA done — awaiting review ([docs/phase-6-review.md](docs/phase-6-review.md)) |
-| 7. Currency, demo data and release | not started |
+| 5. Banking and reconciliation | done ([docs/phase-5-review.md](docs/phase-5-review.md)) |
+| 6. Reporting | done ([docs/phase-6-review.md](docs/phase-6-review.md)) |
+| 7. Currency, demo data and release | in progress |
 
 ## Architecture
 
@@ -128,7 +128,7 @@ Postgres constraints and triggers.
 ## Commands — all must pass before a phase gate
 
 ```
-composer test          # Pest (Unit, Feature, Ledger suites), ~2 min: the invariant
+composer test          # Pest (Unit, Feature, Ledger suites), ~5 min: the invariant
                        # tests post thousands of entries. LEDGER_SEED=<n> replays one.
 composer lint          # Pint --test
 composer analyse       # PHPStan level 8 (Larastan)

@@ -17,6 +17,9 @@ export interface PaymentAttributes {
     fx_rate: string;
     amount: Money;
     base_amount: Money | null;
+    /** What moved through the bank; in the bank's currency when it differs from the party's (FR-5.3). */
+    bank_amount: Money;
+    bank_fx_rate: string | null;
     allocated: Money;
     unallocated: Money;
     method: PaymentMethod;
@@ -40,6 +43,8 @@ export interface PaymentPayload {
     bank_account_id: number;
     amount: number;
     fx_rate: string | null;
+    bank_amount: number | null;
+    bank_fx_rate: string | null;
     method: PaymentMethod;
     reference: string | null;
     notes: string | null;

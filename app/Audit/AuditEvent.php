@@ -32,4 +32,5 @@ enum AuditEvent: string
     case Included = 'included';
     case Finalised = 'finalised';
     case Unlocked = 'unlocked';
+    case Revalued = 'revalued';
 }

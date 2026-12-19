@@ -22,6 +22,10 @@ import { PAYMENT_METHODS, type Payment, type PaymentDirection, type PaymentMetho
  * allocates it and realises any FX difference in one transaction. Whatever
  * is not applied stays on the party as credit.
  *
+ * The bank account may be in another currency than the party (FR-5.3): the
+ * form then asks what reached the bank, and the server posts the conversion
+ * difference as realised FX.
+ *
  * Posting waits for the server (SRS §8 Behaviour). The Idempotency-Key is
  * kept across retries of the same form, so a double submit records once.
  */
@@ -55,6 +59,8 @@ const form = reactive({
     reference: '',
     notes: '',
     fxRate: '',
+    bankAmount: '',
+    bankFxRate: '',
 });
 const rows = ref<AllocationRow[]>([]);
 const documents = ref<OpenDocument[]>([]);
@@ -74,7 +80,14 @@ const party = computed(() => {
 });
 const currency = computed(() => party.value?.currency ?? base.value);
 const foreign = computed(() => currency.value !== base.value);
-const banks = computed(() => settings.activeBankAccounts.filter((bank) => bank.currency === currency.value));
+// Accounts in the party's currency first; any other currency is a cross-currency payment.
+const banks = computed(() => [
+    ...settings.activeBankAccounts.filter((bank) => bank.currency === currency.value),
+    ...settings.activeBankAccounts.filter((bank) => bank.currency !== currency.value),
+]);
+const bankCurrency = computed(() => banks.value.find((bank) => bank.id === form.bankId)?.currency ?? currency.value);
+const crossCurrency = computed(() => bankCurrency.value !== currency.value);
+const bankForeign = computed(() => crossCurrency.value && bankCurrency.value !== base.value);
 
 watch(
     () => props.open,
@@ -89,6 +102,8 @@ watch(
         form.reference = '';
         form.notes = '';
         form.fxRate = '';
+        form.bankAmount = '';
+        form.bankFxRate = '';
         rows.value = [];
         documents.value = [];
         amountTouched.value = false;
@@ -109,16 +124,23 @@ watch(
     },
 );
 
-// The bank account follows the party's currency.
+// A new party starts on its own currency's bank account, when there is one.
 watch(
-    banks,
-    (options) => {
-        if (!options.some((bank) => bank.id === form.bankId)) {
+    currency,
+    () => {
+        const options = banks.value;
+        const current = options.find((bank) => bank.id === form.bankId);
+        if (current === undefined || current.currency !== currency.value) {
             form.bankId = options[0]?.id ?? null;
         }
     },
     { immediate: true },
 );
+watch(banks, (options) => {
+    if (!options.some((bank) => bank.id === form.bankId)) {
+        form.bankId = options[0]?.id ?? null;
+    }
+});
 
 async function loadDocuments(): Promise<void> {
     const partyId = form.partyId;
@@ -147,6 +169,11 @@ async function loadDocuments(): Promise<void> {
 
 const typedAmount = computed(() => {
     const parsed = parseAmount(form.amount, currency.value);
+
+    return parsed.kind === 'amount' ? parsed.minor : null;
+});
+const typedBankAmount = computed(() => {
+    const parsed = parseAmount(form.bankAmount, bankCurrency.value);
 
     return parsed.kind === 'amount' ? parsed.minor : null;
 });
@@ -189,10 +216,13 @@ const problem = computed<string | null>(() => {
         return t(`payments.dialog.needs_${props.direction}_party`);
     }
     if (banks.value.length === 0) {
-        return t('payments.dialog.no_bank', { currency: currency.value });
+        return t('payments.dialog.no_bank_any');
     }
     if (typedAmount.value === null || typedAmount.value <= 0n) {
         return t('payments.dialog.needs_amount');
+    }
+    if (crossCurrency.value && (typedBankAmount.value === null || typedBankAmount.value <= 0n)) {
+        return t('payments.dialog.needs_bank_amount', { currency: bankCurrency.value });
     }
     if (check.value.invalidRows.size > 0) {
         return t('payments.dialog.row_too_much');
@@ -220,6 +250,8 @@ async function submit(): Promise<void> {
                 bank_account_id: form.bankId,
                 amount: Number(typedAmount.value),
                 fx_rate: foreign.value && form.fxRate.trim() !== '' ? form.fxRate.trim() : null,
+                bank_amount: crossCurrency.value && typedBankAmount.value !== null ? Number(typedBankAmount.value) : null,
+                bank_fx_rate: bankForeign.value && form.bankFxRate.trim() !== '' ? form.bankFxRate.trim() : null,
                 method: form.method,
                 reference: form.reference.trim() || null,
                 notes: form.notes.trim() || null,
@@ -259,8 +291,8 @@ const money = (amount: bigint): string => formatMoney(amount, currency.value);
             <label for="payment-date">{{ t('payments.date') }}</label>
             <input id="payment-date" v-model="form.date" type="date" required class="rounded border border-slate-300 px-2 py-1" :aria-invalid="fieldError(error, 'payment_date') !== null || undefined">
             <label for="payment-bank">{{ t('payments.bank_account') }}</label>
-            <select id="payment-bank" v-model="form.bankId" class="rounded border border-slate-300 px-2 py-1">
-                <option v-for="bank in banks" :key="bank.id" :value="bank.id">{{ bank.name }}</option>
+            <select id="payment-bank" v-model="form.bankId" class="min-w-0 rounded border border-slate-300 px-2 py-1">
+                <option v-for="bank in banks" :key="bank.id" :value="bank.id">{{ bank.currency === currency ? bank.name : `${bank.name} (${bank.currency})` }}</option>
             </select>
 
             <label for="payment-amount">{{ t('payments.amount') }}</label>
@@ -277,7 +309,7 @@ const money = (amount: bigint): string => formatMoney(amount, currency.value);
                 <span class="font-mono text-slate-500">{{ currency }}</span>
             </div>
             <label for="payment-method">{{ t('payments.method') }}</label>
-            <select id="payment-method" v-model="form.method" class="rounded border border-slate-300 px-2 py-1">
+            <select id="payment-method" v-model="form.method" class="min-w-0 rounded border border-slate-300 px-2 py-1">
                 <option v-for="method in PAYMENT_METHODS" :key="method" :value="method">{{ t(`payments.methods.${method}`) }}</option>
             </select>
 
@@ -289,6 +321,30 @@ const money = (amount: bigint): string => formatMoney(amount, currency.value);
                     <input id="payment-fx" v-model="form.fxRate" inputmode="decimal" :placeholder="t('payments.dialog.fx_placeholder')" class="w-32 rounded border border-slate-300 px-2 py-1 text-right tabular" :aria-invalid="fieldError(error, 'fx_rate') !== null || undefined">
                     <p class="text-xs text-slate-500">{{ t('payments.dialog.fx_hint', { currency, base }) }}</p>
                 </div>
+            </template>
+            <template v-if="crossCurrency">
+                <label for="payment-bank-amount">{{ t('payments.dialog.bank_amount') }}</label>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <input
+                            id="payment-bank-amount"
+                            v-model="form.bankAmount"
+                            inputmode="decimal"
+                            required
+                            class="w-36 rounded border border-slate-300 px-2 py-1 text-right tabular"
+                            :aria-invalid="fieldError(error, 'bank_amount') !== null || undefined"
+                        >
+                        <span class="font-mono text-slate-500">{{ bankCurrency }}</span>
+                    </div>
+                    <p class="text-xs text-slate-500">{{ t('payments.dialog.bank_amount_hint', { currency: bankCurrency }) }}</p>
+                </div>
+                <template v-if="bankForeign">
+                    <label for="payment-bank-fx">{{ t('payments.dialog.bank_fx_rate') }}</label>
+                    <div>
+                        <input id="payment-bank-fx" v-model="form.bankFxRate" inputmode="decimal" :placeholder="t('payments.dialog.fx_placeholder')" class="w-32 rounded border border-slate-300 px-2 py-1 text-right tabular" :aria-invalid="fieldError(error, 'bank_fx_rate') !== null || undefined">
+                        <p class="text-xs text-slate-500">{{ t('payments.dialog.fx_hint', { currency: bankCurrency, base }) }}</p>
+                    </div>
+                </template>
             </template>
         </div>
 

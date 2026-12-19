@@ -27,7 +27,7 @@ describe('a new tenant (FR-1.1)', function (): void {
 
         $accounts = Account::query()->get();
 
-        expect($accounts)->toHaveCount(37);
+        expect($accounts)->toHaveCount(38);
         foreach ($accounts as $account) {
             expect($account->code[0])->toBe($ranges[$account->type->value], "account {$account->code}");
         }
@@ -44,7 +44,7 @@ describe('a new tenant (FR-1.1)', function (): void {
 
     it('has each system account exactly once', function (string $subtype): void {
         expect(Account::query()->where('subtype', $subtype)->count())->toBe(1);
-    })->with(['accounts_receivable', 'accounts_payable', 'tax_payable', 'tax_recoverable', 'retained_earnings', 'fx_gain_loss']);
+    })->with(['accounts_receivable', 'accounts_payable', 'tax_payable', 'tax_recoverable', 'retained_earnings', 'fx_gain_loss', 'fx_unrealised']);
 
     it('opens the fiscal year containing today, starting in the tenant\'s start month', function (): void {
         // Today is 2026-07-15 and the year starts in July.

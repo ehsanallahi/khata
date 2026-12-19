@@ -56,7 +56,7 @@ function onCancel(event: Event): void {
 <template>
     <dialog
         ref="dialog"
-        class="w-full max-w-md rounded border border-slate-300 p-0 shadow-xl backdrop:bg-slate-900/40"
+        class="m-auto w-full max-w-md rounded border border-slate-300 p-0 shadow-xl backdrop:bg-slate-900/40"
         :aria-labelledby="`${id}-title`"
         :aria-describedby="`${id}-message`"
         @cancel="onCancel"

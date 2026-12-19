@@ -9,10 +9,9 @@ use Tests\Support\Ledger\RandomLedger;
 /*
 | SRS §9 invariant test 2 — the trial balance nets to zero.
 |
-| Phase 2 version: a year of random postings stands in for the full demo
-| seeder, which arrives in phase 7 and will be added to this test then. The
-| trial balance must net to exactly zero before and after a hundred random
-| reversals. Voids and credit notes join when invoices exist (phase 4).
+| Here: a year of random journal postings, before and after a hundred random
+| reversals. On the full demo seeder, with reversals, voids and credit notes:
+| DemoSeederTest.
 */
 
 beforeEach(function (): void {

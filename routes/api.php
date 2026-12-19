@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\CreditNoteController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\ExchangeRateController;
 use App\Http\Controllers\Api\V1\ExpenseController;
+use App\Http\Controllers\Api\V1\FiscalYearController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\JournalEntryController;
 use App\Http\Controllers\Api\V1\PaymentController;
@@ -66,6 +67,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('periods/{period}/close', [PeriodController::class, 'close'])->name('periods.close');
         Route::post('periods/{period}/reopen', [PeriodController::class, 'reopen'])->name('periods.reopen');
         Route::post('periods/{period}/lock', [PeriodController::class, 'lock'])->name('periods.lock');
+        Route::post('periods/{period}/revalue', [PeriodController::class, 'revalue'])->name('periods.revalue');
+        Route::post('fiscal-years/{fiscalYear}/close', [FiscalYearController::class, 'close'])->name('fiscal-years.close');
 
         // ── Sales, purchases and payments (FR-3 to FR-5) ──────────────────
         Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');

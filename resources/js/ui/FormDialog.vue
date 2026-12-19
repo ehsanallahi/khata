@@ -56,7 +56,7 @@ const widths = { md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-2xl' };
 <template>
     <dialog
         ref="dialog"
-        class="w-full rounded border border-slate-300 p-0 shadow-xl backdrop:bg-slate-900/40"
+        class="m-auto w-full rounded border border-slate-300 p-0 shadow-xl backdrop:bg-slate-900/40"
         :class="widths[width]"
         :aria-labelledby="`${id}-title`"
         @cancel="onCancel"

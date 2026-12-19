@@ -57,6 +57,10 @@ final class PaymentResource extends JsonApiResource
             'fx_rate' => $payment->fx_rate,
             'amount' => self::money($payment->amount_minor, $payment->currency),
             'base_amount' => $payment->base_amount_minor === null ? null : self::money($payment->base_amount_minor, $base),
+            'bank_amount' => $payment->bank_currency === null || $payment->bank_amount_minor === null
+                ? self::money($payment->amount_minor, $payment->currency)
+                : self::money($payment->bank_amount_minor, $payment->bank_currency),
+            'bank_fx_rate' => $payment->bank_fx_rate,
             'allocated' => self::money($posted ? self::allocated($payment) : 0, $payment->currency),
             'unallocated' => self::money($posted ? $payment->amount_minor - self::allocated($payment) : 0, $payment->currency),
             'method' => $payment->method->value,

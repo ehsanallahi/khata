@@ -79,7 +79,7 @@ it('logs entries posted directly by modules, not only drafts', function (): void
 });
 
 it('logs the chart and fiscal year a new tenant starts with', function (): void {
-    expect(AuditLog::query()->where('auditable_type', 'accounts')->where('event', 'created')->count())->toBe(37)
+    expect(AuditLog::query()->where('auditable_type', 'accounts')->where('event', 'created')->count())->toBe(38)
         ->and(AuditLog::query()->where('auditable_type', 'fiscal-years')->where('event', 'created')->count())->toBe(1);
 });
 

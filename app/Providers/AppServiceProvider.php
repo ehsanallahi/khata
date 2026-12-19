@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\ExchangeRates\FrankfurterProvider;
+use App\ExchangeRates\RateProvider;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -15,10 +17,21 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 
 final class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void {}
+    public function register(): void
+    {
+        $this->app->bind(RateProvider::class, function (): RateProvider {
+            $provider = config('khata.rates.provider');
+
+            return match ($provider) {
+                'frankfurter' => new FrankfurterProvider((string) config('khata.rates.frankfurter_url')),
+                default => throw new InvalidArgumentException("Unknown exchange-rate provider \"{$provider}\"."),
+            };
+        });
+    }
 
     public function boot(): void
     {

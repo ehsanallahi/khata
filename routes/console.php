@@ -9,6 +9,12 @@ use Illuminate\Support\Facades\Schedule;
 // failed scheduled task, surfaced as a failure rather than silently fixed.
 Schedule::command('ledger:balances')->dailyAt('02:00')->withoutOverlapping();
 
+// FR-8.3: daily rates, after the ECB publishes (about 16:00 CET), only when a
+// provider is configured.
+Schedule::command('rates:fetch')->dailyAt('17:30')->timezone('Europe/Berlin')
+    ->when(fn (): bool => config('khata.rates.provider') !== null)
+    ->withoutOverlapping();
+
 // §7: idempotency keys protect against retries within minutes, not forever.
 // Pruning also frees a key whose request died before recording a response.
 Schedule::call(fn () => DB::table('idempotency_keys')->where('created_at', '<', now()->subDay())->delete())

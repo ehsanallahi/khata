@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Reports;
 
+use App\Actions\Periods\CloseFiscalYear;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -143,6 +144,8 @@ final readonly class ProfitAndLoss
             ->where('l.tenant_id', $this->context->id())
             ->where('e.status', 'posted')
             ->whereIn('a.type', [AccountType::Income->value, AccountType::Expense->value])
+            // The year-end closing entry moves the year's result to equity; it is not income or expense.
+            ->where('e.source_type', '<>', CloseFiscalYear::SOURCE)
             ->whereBetween('e.entry_date', [$from->format('Y-m-d'), $to->format('Y-m-d')])
             ->groupBy('a.id', 'a.code', 'a.name', 'a.type')
             ->get([

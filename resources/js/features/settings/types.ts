@@ -6,7 +6,7 @@ export interface PeriodAttributes {
     starts_on: string;
     ends_on: string;
     status: PeriodStatus;
-    fiscal_year: { id: number; starts_on: string; ends_on: string; status: 'open' | 'closed' };
+    fiscal_year: { id: number; starts_on: string; ends_on: string; status: 'open' | 'closed'; closing_entry_id: number | null };
 }
 
 export type PeriodResource = ResourceObject<'periods', PeriodAttributes>;

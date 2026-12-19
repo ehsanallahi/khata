@@ -31,6 +31,9 @@ use RaviStack\Ledger\Money\Money;
  * @property int $control_account_id
  * @property string $currency
  * @property string $fx_rate
+ * @property string|null $bank_currency
+ * @property int|null $bank_amount_minor
+ * @property string|null $bank_fx_rate
  * @property int $amount_minor
  * @property int|null $base_amount_minor
  * @property PaymentMethod $method
@@ -51,7 +54,7 @@ final class Payment extends Model implements Auditable
 
     protected $fillable = [
         'number', 'direction', 'customer_id', 'vendor_id', 'payment_date', 'bank_account_id', 'control_account_id',
-        'currency', 'fx_rate', 'amount_minor', 'base_amount_minor', 'method', 'reference', 'notes', 'status',
+        'currency', 'fx_rate', 'amount_minor', 'base_amount_minor', 'bank_currency', 'bank_amount_minor', 'bank_fx_rate', 'method', 'reference', 'notes', 'status',
         'journal_entry_id', 'reversal_entry_id', 'posted_at', 'reversed_at', 'created_by',
     ];
 
@@ -125,6 +128,9 @@ final class Payment extends Model implements Auditable
             'fx_rate' => $this->fx_rate,
             'amount' => $this->amount_minor,
             'base_amount' => $this->base_amount_minor,
+            'bank_currency' => $this->bank_currency,
+            'bank_amount' => $this->bank_amount_minor,
+            'bank_fx_rate' => $this->bank_fx_rate,
             'method' => $this->method->value,
             'reference' => $this->reference,
             'status' => $this->status->value,
@@ -142,6 +148,7 @@ final class Payment extends Model implements Auditable
             'payment_date' => 'immutable_date',
             'amount_minor' => 'integer',
             'base_amount_minor' => 'integer',
+            'bank_amount_minor' => 'integer',
             'posted_at' => 'immutable_datetime',
             'reversed_at' => 'immutable_datetime',
         ];

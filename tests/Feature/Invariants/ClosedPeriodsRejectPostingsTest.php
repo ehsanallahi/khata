@@ -9,7 +9,9 @@ use App\Actions\Journal\PostDraftEntry;
 use App\Actions\Journal\PostJournalEntry;
 use App\Actions\Journal\ReverseJournalEntry;
 use App\Actions\Payments\AllocatePayment;
+use App\Actions\Payments\RecordPayment;
 use App\Actions\Payments\ReversePayment;
+use App\Actions\Periods\RevalueForeignBalances;
 use App\Actions\Periods\TransitionPeriod;
 use App\Actions\Purchases\ApproveBill;
 use App\Actions\Purchases\RecordExpense;
@@ -124,6 +126,30 @@ function postingPaths(): array
             return fn () => app(AllocatePayment::class)->execute(
                 $payment, [['document_id' => $invoice->id, 'amount' => 100_00]], CarbonImmutable::parse('2026-03-15'),
             );
+        }],
+
+        // ── Phase 7: currency, year-end ───────────────────────────────────────
+        // Year-end close posts only on the year's last day, so its case lives
+        // in tests/Feature/Periods/YearEndCloseTest.php.
+        'revalue foreign balances at the period end (POST /periods/{id}/revalue, §3)' => [function () {
+            SalesFixtures::issuedInvoice(SalesFixtures::customer('EUR'), [[100_00]], '2026-02-10', fxRate: '1.10');
+            SalesFixtures::rate('EUR', '1.20', '2026-03-31');
+
+            return fn () => app(RevalueForeignBalances::class)->execute(LedgerFixtures::period('2026-03-15'));
+        }],
+        'record a cross-currency payment with a conversion line (POST /payments, FR-5.3)' => [function () {
+            $customer = SalesFixtures::customer('EUR');
+
+            return fn () => app(RecordPayment::class)->execute([
+                'direction' => 'received',
+                'party_id' => $customer->id,
+                'payment_date' => '2026-03-15',
+                'bank_account_id' => SalesFixtures::bank()->id,
+                'amount' => 100_00,
+                'fx_rate' => '1.15',
+                'bank_amount' => 112_00,
+                'method' => 'bank_transfer',
+            ]);
         }],
 
         // ── Phase 5: banking and reconciliation ───────────────────────────────

@@ -33,6 +33,8 @@ final class PaymentRequest extends FormRequest
             'bank_account_id' => ['required', ...$this->tenantExists('bank_accounts')],
             'amount' => ['required', 'integer', 'min:1', 'max:'.self::MAX_AMOUNT],
             'fx_rate' => ['nullable', 'string', 'regex:'.self::RATE_PATTERN, 'not_regex:/^0+(\.0+)?$/'],
+            'bank_amount' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_AMOUNT],
+            'bank_fx_rate' => ['nullable', 'string', 'regex:'.self::RATE_PATTERN, 'not_regex:/^0+(\.0+)?$/'],
             'method' => ['required', Rule::enum(PaymentMethod::class)],
             'reference' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:5000'],
@@ -63,7 +65,7 @@ final class PaymentRequest extends FormRequest
     }
 
     /**
-     * @return array{direction: string, party_id: int, payment_date: string, bank_account_id: int, amount: int, fx_rate: string|null, method: string, reference: string|null, notes: string|null, allocations: list<array{document_id: int, amount: int}>}
+     * @return array{direction: string, party_id: int, payment_date: string, bank_account_id: int, amount: int, fx_rate: string|null, bank_amount: int|null, bank_fx_rate: string|null, method: string, reference: string|null, notes: string|null, allocations: list<array{document_id: int, amount: int}>}
      */
     public function payload(): array
     {
@@ -74,6 +76,8 @@ final class PaymentRequest extends FormRequest
             'bank_account_id' => $this->integer('bank_account_id'),
             'amount' => $this->integer('amount'),
             'fx_rate' => $this->optionalString('fx_rate'),
+            'bank_amount' => $this->filled('bank_amount') ? $this->integer('bank_amount') : null,
+            'bank_fx_rate' => $this->optionalString('bank_fx_rate'),
             'method' => $this->string('method')->toString(),
             'reference' => $this->optionalString('reference'),
             'notes' => $this->optionalString('notes'),

@@ -26,6 +26,7 @@ final class ChartTemplate
         'tax_recoverable',
         'retained_earnings',
         'fx_gain_loss',
+        'fx_unrealised',
     ];
 
     /**
@@ -81,6 +82,7 @@ final class ChartTemplate
                 ['4900', 'Other income', $i, '4000', false],
                 ['4910', 'Foreign exchange gain/loss', $i, '4900', true, 'fx_gain_loss'],
                 ['4920', 'Interest income', $i, '4900', true],
+                ['4930', 'Unrealised FX gain/loss', $i, '4900', true, 'fx_unrealised'],
 
                 ['5000', 'Expenses', $x, null, false],
                 ['5100', 'Cost of goods sold', $x, '5000', true],

@@ -17,12 +17,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable $starts_on
  * @property CarbonImmutable $ends_on
  * @property FiscalYearStatus $status
+ * @property int|null $closing_entry_id
+ * @property CarbonImmutable|null $closed_at
+ * @property int|null $closed_by
  */
 final class FiscalYear extends Model implements Auditable
 {
     use BelongsToTenant;
 
     protected $fillable = ['starts_on', 'ends_on', 'status'];
+
+    public function isClosed(): bool
+    {
+        return $this->status === FiscalYearStatus::Closed;
+    }
 
     /**
      * @return HasMany<Period, $this>
@@ -43,6 +51,7 @@ final class FiscalYear extends Model implements Auditable
             'starts_on' => $this->starts_on->format('Y-m-d'),
             'ends_on' => $this->ends_on->format('Y-m-d'),
             'status' => $this->status->value,
+            'closing_entry_id' => $this->closing_entry_id,
         ];
     }
 
@@ -52,6 +61,7 @@ final class FiscalYear extends Model implements Auditable
             'starts_on' => 'immutable_date',
             'ends_on' => 'immutable_date',
             'status' => FiscalYearStatus::class,
+            'closed_at' => 'immutable_datetime',
         ];
     }
 }

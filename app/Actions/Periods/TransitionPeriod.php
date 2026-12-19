@@ -6,6 +6,8 @@ namespace App\Actions\Periods;
 
 use App\Audit\AuditEvent;
 use App\Audit\AuditLogger;
+use App\Exceptions\FiscalYearClosed;
+use App\Models\FiscalYear;
 use App\Models\Period;
 use Illuminate\Support\Facades\DB;
 use RaviStack\Ledger\Period\PeriodStatus;
@@ -25,6 +27,10 @@ final readonly class TransitionPeriod
             $locked = Period::query()->lockForUpdate()->findOrFail($period->id);
 
             $locked->status->assertCanTransitionTo($to);
+
+            if ($to === PeriodStatus::Open && FiscalYear::query()->findOrFail($locked->fiscal_year_id)->isClosed()) {
+                throw new FiscalYearClosed('The period belongs to a closed fiscal year, so it cannot reopen.');
+            }
             $before = $locked->auditSnapshot();
             $locked->update(['status' => $to]);
 

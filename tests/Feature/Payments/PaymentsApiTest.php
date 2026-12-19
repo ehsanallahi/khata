@@ -106,11 +106,23 @@ it('records a double-submitted payment once (Idempotency-Key, §7)', function ()
         ->and(Payment::query()->count())->toBe(1);
 });
 
-it('refuses a payment into a bank account in another currency', function (): void {
+it('needs the bank amount for a payment into a bank account in another currency (FR-5.3)', function (): void {
     $eur = SalesFixtures::customer('EUR', 'Euro GmbH');
 
     ($this->as)()->postJson('/api/v1/payments', [...paymentBody($eur->id, 100_00), 'fx_rate' => '1.1'])
-        ->assertUnprocessable()->assertJsonPath('code', 'party_currency_mismatch');
+        ->assertUnprocessable()->assertJsonPath('code', 'invalid_bank_amount');
+
+    ($this->as)()->postJson('/api/v1/payments', [...paymentBody($eur->id, 100_00), 'fx_rate' => '1.1', 'bank_amount' => 109_00])
+        ->assertCreated()
+        ->assertJsonPath('data.attributes.amount.currency', 'EUR')
+        ->assertJsonPath('data.attributes.bank_amount.amount', 109_00)
+        ->assertJsonPath('data.attributes.bank_amount.currency', 'USD')
+        ->assertJsonPath('data.attributes.base_amount.amount', 110_00);
+});
+
+it('refuses a bank amount that differs from a same-currency payment', function (): void {
+    ($this->as)()->postJson('/api/v1/payments', [...paymentBody($this->customer->id, 100_00), 'bank_amount' => 99_00])
+        ->assertUnprocessable()->assertJsonPath('code', 'invalid_bank_amount');
 });
 
 it('filters payments by party only together with a direction, since customer and vendor ids overlap', function (): void {
