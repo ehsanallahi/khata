@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Support\Tenancy;
 
 use App\Actions\Accounts\SeedDefaultChart;
+use App\Actions\Banking\SaveBankRule;
+use App\Actions\Banking\StartReconciliation;
 use App\Actions\Journal\CreateDraftEntry;
 use App\Actions\Periods\OpenFiscalYear;
 use App\Actions\Purchases\RecordExpense;
@@ -16,9 +18,12 @@ use App\Models\Attachment;
 use App\Models\Period;
 use App\Models\Tenant;
 use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\URL;
 use RaviStack\Ledger\Money\Currency;
+use Tests\Support\Banking\BankingFixtures;
 use Tests\Support\Ledger\LedgerFixtures;
 use Tests\Support\Sales\SalesFixtures;
 
@@ -131,6 +136,31 @@ final class IsolationCases
             'payments.show' => fn (Tenant $o): array => ['GET', '/api/v1/payments/'.self::paymentIn($o)],
             'payments.allocate' => fn (Tenant $o): array => ['POST', '/api/v1/payments/'.self::paymentIn($o).'/allocate', ['allocations' => [['document_id' => 1, 'amount' => 1]]]],
             'payments.reverse' => fn (Tenant $o): array => ['POST', '/api/v1/payments/'.self::paymentIn($o).'/reverse'],
+
+            // ── Banking and reconciliation ─────────────────────────────────
+            'bank-statements.index' => fn (Tenant $o): array => ['GET', '/api/v1/bank-accounts/'.self::sales($o, fn () => SalesFixtures::bank()->id).'/statements'],
+            'bank-statements.preview' => fn (Tenant $o): array => ['POST', '/api/v1/bank-accounts/'.self::sales($o, fn () => SalesFixtures::bank()->id).'/statements/preview', ['file' => UploadedFile::fake()->createWithContent('s.csv', "Date,Description,Reference,Amount,Balance\n2026-07-01,X,,10.00,10.00\n")]],
+            'bank-statements.store' => fn (Tenant $o): array => ['POST', '/api/v1/bank-accounts/'.self::sales($o, fn () => SalesFixtures::bank()->id).'/statements', ['file' => UploadedFile::fake()->createWithContent('s.csv', "Date,Description,Reference,Amount,Balance\n2026-07-01,X,,10.00,10.00\n"), 'mapping' => BankingFixtures::MAPPING]],
+            'bank-statements.destroy' => fn (Tenant $o): array => ['DELETE', '/api/v1/bank-statements/'.self::statementIn($o)],
+
+            'reconciliations.workspace' => fn (Tenant $o): array => ['GET', '/api/v1/bank-accounts/'.self::sales($o, fn () => SalesFixtures::bank()->id).'/reconciliation'],
+            'reconciliations.index' => fn (Tenant $o): array => ['GET', '/api/v1/bank-accounts/'.self::sales($o, fn () => SalesFixtures::bank()->id).'/reconciliations'],
+            'reconciliations.store' => fn (Tenant $o): array => ['POST', '/api/v1/bank-accounts/'.self::sales($o, fn () => SalesFixtures::bank()->id).'/reconciliations', ['statement_date' => '2026-07-31', 'closing_balance' => 0]],
+            'reconciliations.show' => fn (Tenant $o): array => ['GET', '/api/v1/reconciliations/'.self::reconciliationIn($o)],
+            'reconciliations.update' => fn (Tenant $o): array => ['PATCH', '/api/v1/reconciliations/'.self::reconciliationIn($o), ['closing_balance' => 100]],
+            'reconciliations.destroy' => fn (Tenant $o): array => ['DELETE', '/api/v1/reconciliations/'.self::reconciliationIn($o)],
+            'reconciliations.finalise' => fn (Tenant $o): array => ['POST', '/api/v1/reconciliations/'.self::reconciliationIn($o).'/finalise'],
+            'reconciliations.unlock' => fn (Tenant $o): array => ['POST', '/api/v1/reconciliations/'.self::reconciliationIn($o).'/unlock'],
+
+            'bank-statement-lines.suggestions' => fn (Tenant $o): array => ['GET', '/api/v1/bank-statement-lines/'.self::statementLineIn($o).'/suggestions'],
+            'bank-statement-lines.match' => fn (Tenant $o): array => ['POST', '/api/v1/bank-statement-lines/'.self::statementLineIn($o).'/match', ['journal_line_ids' => [1]]],
+            'bank-statement-lines.unmatch' => fn (Tenant $o): array => ['POST', '/api/v1/bank-statement-lines/'.self::statementLineIn($o).'/unmatch'],
+            'bank-statement-lines.create-entry' => fn (Tenant $o): array => ['POST', '/api/v1/bank-statement-lines/'.self::statementLineIn($o).'/create-entry', ['account_id' => 1]],
+            'bank-statement-lines.exclude' => fn (Tenant $o): array => ['POST', '/api/v1/bank-statement-lines/'.self::statementLineIn($o).'/exclude'],
+            'bank-statement-lines.include' => fn (Tenant $o): array => ['POST', '/api/v1/bank-statement-lines/'.self::statementLineIn($o).'/include'],
+
+            'bank-rules.update' => fn (Tenant $o): array => ['PATCH', '/api/v1/bank-rules/'.self::bankRuleIn($o), ['name' => 'hijacked']],
+            'bank-rules.destroy' => fn (Tenant $o): array => ['DELETE', '/api/v1/bank-rules/'.self::bankRuleIn($o)],
         ];
     }
 
@@ -228,6 +258,41 @@ final class IsolationCases
     private static function paymentIn(Tenant $tenant): int
     {
         return self::ledgerTenant($tenant, fn (): int => SalesFixtures::received(SalesFixtures::customer(), 10_00)->id);
+    }
+
+    private static function statementIn(Tenant $tenant): int
+    {
+        return self::ledgerTenant($tenant, fn (): int => BankingFixtures::import(
+            SalesFixtures::bank(),
+            [['2026-07-01', 'DEPOSIT', '', '10.00', '10.00']],
+        )->id);
+    }
+
+    private static function statementLineIn(Tenant $tenant): int
+    {
+        return self::ledgerTenant($tenant, fn (): int => BankingFixtures::line(
+            BankingFixtures::import(SalesFixtures::bank(), [['2026-07-01', 'DEPOSIT', '', '10.00', '10.00']]),
+        )->id);
+    }
+
+    private static function reconciliationIn(Tenant $tenant): int
+    {
+        return self::ledgerTenant($tenant, fn (): int => app(StartReconciliation::class)->execute(
+            SalesFixtures::bank(),
+            CarbonImmutable::parse('2026-07-31'),
+            0,
+        )->id);
+    }
+
+    private static function bankRuleIn(Tenant $tenant): int
+    {
+        return self::ledgerTenant($tenant, fn (): int => app(SaveBankRule::class)->execute(null, [
+            'name' => 'Fee rule',
+            'match_field' => 'description',
+            'match_operator' => 'contains',
+            'match_value' => 'fee',
+            'target_account_id' => LedgerFixtures::account('5600'),
+        ])->id);
     }
 
     /**

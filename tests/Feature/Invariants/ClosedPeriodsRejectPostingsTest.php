@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Banking\MatchStatementLine;
 use App\Actions\Documents\VoidDocument;
 use App\Actions\Journal\CreateDraftEntry;
 use App\Actions\Journal\PostDraftEntry;
@@ -27,6 +28,7 @@ use RaviStack\Ledger\Exceptions\InvalidPeriodTransition;
 use RaviStack\Ledger\Exceptions\PeriodNotOpen;
 use RaviStack\Ledger\Money\Currency;
 use RaviStack\Ledger\Period\PeriodStatus;
+use Tests\Support\Banking\BankingFixtures;
 use Tests\Support\Ledger\LedgerFixtures;
 use Tests\Support\Sales\SalesFixtures;
 
@@ -122,6 +124,18 @@ function postingPaths(): array
             return fn () => app(AllocatePayment::class)->execute(
                 $payment, [['document_id' => $invoice->id, 'amount' => 100_00]], CarbonImmutable::parse('2026-03-15'),
             );
+        }],
+
+        // ── Phase 5: banking and reconciliation ───────────────────────────────
+        'create an entry from a bank statement line (POST /bank-statement-lines/{id}/create-entry)' => [function () {
+            $bank = SalesFixtures::bank();
+            $statement = BankingFixtures::import($bank, [['2026-03-15', 'MONTHLY FEE', '', '-12.00', '-12.00']]);
+            $line = BankingFixtures::line($statement);
+
+            return fn () => app(MatchStatementLine::class)->execute($line, [], [
+                'account_id' => LedgerFixtures::account('5600'),
+                'description' => 'Bank fee',
+            ]);
         }],
     ];
 }

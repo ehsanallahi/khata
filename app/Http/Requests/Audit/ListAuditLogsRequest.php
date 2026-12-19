@@ -13,6 +13,7 @@ final class ListAuditLogsRequest extends FormRequest
         'journal-entries', 'accounts', 'periods', 'fiscal-years',
         'customers', 'vendors', 'tax-rates', 'bank-accounts', 'exchange-rates',
         'invoices', 'credit-notes', 'bills', 'expenses', 'payments', 'allocations', 'attachments',
+        'bank-statements', 'bank-statement-lines', 'bank-rules', 'reconciliations',
     ];
 
     /**

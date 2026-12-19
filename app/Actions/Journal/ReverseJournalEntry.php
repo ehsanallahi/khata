@@ -6,6 +6,7 @@ namespace App\Actions\Journal;
 
 use App\Audit\AuditEvent;
 use App\Audit\AuditLogger;
+use App\Banking\ReversalGuard;
 use App\Ledger\Events\JournalEntryPosted;
 use App\Models\JournalEntry as JournalEntryModel;
 use App\Tenancy\TenantContext;
@@ -36,6 +37,10 @@ final readonly class ReverseJournalEntry
             // then sees the first and fails with entry_already_reversed. The
             // partial unique index on reversed_entry_id backs this up.
             $locked = JournalEntryModel::query()->lockForUpdate()->findOrFail($original->id);
+
+            // A bank line cleared against a statement cannot be reversed
+            // out from under it (FR-6.7).
+            ReversalGuard::check($locked->id);
 
             $result = $this->poster->reverse($original->id, $date, $description);
 

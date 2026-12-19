@@ -35,7 +35,14 @@ const navigation: { heading: MessageKey | null; items: NavItem[] }[] = [
             { to: '/purchases/vendors', label: 'nav.vendors' },
         ],
     },
-    { heading: 'nav.banking', items: [{ to: '/payments', label: 'nav.payments' }] },
+    {
+        heading: 'nav.banking',
+        items: [
+            { to: '/banking/reconciliation', label: 'nav.reconciliation' },
+            { to: '/banking/rules', label: 'nav.bank_rules' },
+            { to: '/payments', label: 'nav.payments' },
+        ],
+    },
     {
         heading: 'nav.accounting',
         items: [

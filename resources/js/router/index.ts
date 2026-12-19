@@ -3,6 +3,7 @@ import { createRouter, createWebHistory, type Router } from 'vue-router';
 import { accountsRoutes } from '@/features/accounts/routes';
 import { authRoutes } from '@/features/auth/routes';
 import { useSessionStore } from '@/features/auth/store';
+import { bankingRoutes } from '@/features/banking/routes';
 import { dashboardRoutes } from '@/features/dashboard/routes';
 import { journalRoutes } from '@/features/journal/routes';
 import { paymentsRoutes } from '@/features/payments/routes';
@@ -32,6 +33,7 @@ export function createAppRouter(pinia: Pinia): Router {
                     ...salesRoutes,
                     ...purchasesRoutes,
                     ...paymentsRoutes,
+                    ...bankingRoutes,
                     ...reportsRoutes,
                     ...settingsRoutes,
                 ],

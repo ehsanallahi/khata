@@ -7,6 +7,9 @@ use App\Http\Controllers\Api\V1\AttachmentController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BankAccountController;
+use App\Http\Controllers\Api\V1\BankRuleController;
+use App\Http\Controllers\Api\V1\BankStatementController;
+use App\Http\Controllers\Api\V1\BankStatementLineController;
 use App\Http\Controllers\Api\V1\BillController;
 use App\Http\Controllers\Api\V1\CreditNoteController;
 use App\Http\Controllers\Api\V1\CustomerController;
@@ -16,6 +19,7 @@ use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\JournalEntryController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PeriodController;
+use App\Http\Controllers\Api\V1\ReconciliationController;
 use App\Http\Controllers\Api\V1\TaxRateController;
 use App\Http\Controllers\Api\V1\TrialBalanceController;
 use App\Http\Controllers\Api\V1\VendorController;
@@ -131,6 +135,33 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('payments/{payment}', [PaymentController::class, 'show'])->name('payments.show');
         Route::post('payments/{payment}/allocate', [PaymentController::class, 'allocate'])->name('payments.allocate');
         Route::post('payments/{payment}/reverse', [PaymentController::class, 'reverse'])->name('payments.reverse');
+
+        // ── Banking and reconciliation (FR-6) ─────────────────────────────
+        Route::get('bank-accounts/{bankAccount}/statements', [BankStatementController::class, 'index'])->name('bank-statements.index');
+        Route::post('bank-accounts/{bankAccount}/statements/preview', [BankStatementController::class, 'preview'])->name('bank-statements.preview');
+        Route::post('bank-accounts/{bankAccount}/statements', [BankStatementController::class, 'store'])->name('bank-statements.store');
+        Route::delete('bank-statements/{bankStatement}', [BankStatementController::class, 'destroy'])->name('bank-statements.destroy');
+
+        Route::get('bank-accounts/{bankAccount}/reconciliation', [ReconciliationController::class, 'workspace'])->name('reconciliations.workspace');
+        Route::get('bank-accounts/{bankAccount}/reconciliations', [ReconciliationController::class, 'index'])->name('reconciliations.index');
+        Route::post('bank-accounts/{bankAccount}/reconciliations', [ReconciliationController::class, 'store'])->name('reconciliations.store');
+        Route::get('reconciliations/{reconciliation}', [ReconciliationController::class, 'show'])->name('reconciliations.show');
+        Route::patch('reconciliations/{reconciliation}', [ReconciliationController::class, 'update'])->name('reconciliations.update');
+        Route::delete('reconciliations/{reconciliation}', [ReconciliationController::class, 'destroy'])->name('reconciliations.destroy');
+        Route::post('reconciliations/{reconciliation}/finalise', [ReconciliationController::class, 'finalise'])->name('reconciliations.finalise');
+        Route::post('reconciliations/{reconciliation}/unlock', [ReconciliationController::class, 'unlock'])->name('reconciliations.unlock');
+
+        Route::get('bank-statement-lines/{bankStatementLine}/suggestions', [BankStatementLineController::class, 'suggestions'])->name('bank-statement-lines.suggestions');
+        Route::post('bank-statement-lines/{bankStatementLine}/match', [BankStatementLineController::class, 'match'])->name('bank-statement-lines.match');
+        Route::post('bank-statement-lines/{bankStatementLine}/unmatch', [BankStatementLineController::class, 'unmatch'])->name('bank-statement-lines.unmatch');
+        Route::post('bank-statement-lines/{bankStatementLine}/create-entry', [BankStatementLineController::class, 'createEntry'])->name('bank-statement-lines.create-entry');
+        Route::post('bank-statement-lines/{bankStatementLine}/exclude', [BankStatementLineController::class, 'exclude'])->name('bank-statement-lines.exclude');
+        Route::post('bank-statement-lines/{bankStatementLine}/include', [BankStatementLineController::class, 'include'])->name('bank-statement-lines.include');
+
+        Route::get('bank-rules', [BankRuleController::class, 'index'])->name('bank-rules.index');
+        Route::post('bank-rules', [BankRuleController::class, 'store'])->name('bank-rules.store');
+        Route::patch('bank-rules/{bankRule}', [BankRuleController::class, 'update'])->name('bank-rules.update');
+        Route::delete('bank-rules/{bankRule}', [BankRuleController::class, 'destroy'])->name('bank-rules.destroy');
 
         Route::get('reports/trial-balance', TrialBalanceController::class)->name('reports.trial-balance');
 

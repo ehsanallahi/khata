@@ -37,8 +37,9 @@ read — flag anything subtle in those diffs rather than relying on a green suit
 | 1. Foundations | done |
 | 2. Ledger package | done ([docs/phase-2-review.md](docs/phase-2-review.md)) |
 | 3. Chart of accounts and journal UI | done ([docs/phase-3-review.md](docs/phase-3-review.md)) |
-| 4. Sales and purchases | backend and SPA done — awaiting review ([docs/phase-4-review.md](docs/phase-4-review.md)) |
-| 5–7 | not started |
+| 4. Sales and purchases | done ([docs/phase-4-review.md](docs/phase-4-review.md)) |
+| 5. Banking and reconciliation | backend and SPA done — awaiting review ([docs/phase-5-review.md](docs/phase-5-review.md)) |
+| 6–7 | not started |
 
 ## Architecture
 

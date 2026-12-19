@@ -33,13 +33,13 @@ final class BankAccountController extends Controller
     {
         Gate::authorize('create', BankAccount::class);
 
-        return (new BankAccountResource($save->execute(null, $request->validated())->load('account')))->response()->setStatusCode(201);
+        return (new BankAccountResource($save->execute(null, $request->payload())->load('account')))->response()->setStatusCode(201);
     }
 
     public function update(BankAccountRequest $request, BankAccount $bankAccount, SaveBankAccount $save): BankAccountResource
     {
         Gate::authorize('update', $bankAccount);
 
-        return new BankAccountResource($save->execute($bankAccount, $request->validated())->load('account'));
+        return new BankAccountResource($save->execute($bankAccount, $request->payload())->load('account'));
     }
 }

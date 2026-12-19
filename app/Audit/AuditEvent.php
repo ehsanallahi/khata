@@ -25,4 +25,11 @@ enum AuditEvent: string
     case Voided = 'voided';
     case Sent = 'sent';
     case Allocated = 'allocated';
+    case Imported = 'imported';
+    case Matched = 'matched';
+    case Unmatched = 'unmatched';
+    case Excluded = 'excluded';
+    case Included = 'included';
+    case Finalised = 'finalised';
+    case Unlocked = 'unlocked';
 }

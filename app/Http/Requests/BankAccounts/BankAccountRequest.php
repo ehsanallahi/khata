@@ -30,6 +30,26 @@ final class BankAccountRequest extends FormRequest
             ],
             'currency' => [$required, 'string', 'regex:/^[A-Z]{3}$/'],
             'is_archived' => ['sometimes', 'boolean'],
+            'opening_balance' => ['sometimes', 'integer', 'between:-999999999999999,999999999999999'],
+            'reconcile_from' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
         ];
+    }
+
+    /**
+     * The validated input as model attributes.
+     *
+     * @return array{name?: string, account_id?: int, currency?: string, is_archived?: bool, opening_balance_minor?: int, reconcile_from?: string|null}
+     */
+    public function payload(): array
+    {
+        /** @var array{name?: string, account_id?: int, currency?: string, is_archived?: bool, opening_balance?: int, reconcile_from?: string|null} $data */
+        $data = $this->validated();
+
+        if (array_key_exists('opening_balance', $data)) {
+            $data['opening_balance_minor'] = (int) $data['opening_balance'];
+            unset($data['opening_balance']);
+        }
+
+        return $data;
     }
 }
