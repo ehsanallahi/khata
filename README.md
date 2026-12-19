@@ -96,6 +96,7 @@ Troubleshooting:
 `.env.example` expects Postgres on `localhost:5432` with user and password
 `postgres`. Local queue, cache and session use the database driver.
 
+For a screen-by-screen tour, see [docs/USER-GUIDE.md](docs/USER-GUIDE.md).
 For production, see [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Checks

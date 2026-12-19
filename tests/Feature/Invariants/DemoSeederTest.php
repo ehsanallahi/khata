@@ -44,14 +44,16 @@ it('builds the demo tenant, and the ledger invariants hold on it before and afte
     CarbonImmutable::setTestNow($today->setTime(12, 0));
 
     // The whole dataset goes into one test transaction, so the tables grow
-    // from empty to tens of thousands of rows while trigger and query plans
-    // are cached. After earlier tests, autovacuum records the tables as empty,
-    // and a plan cached then keeps scanning sequentially: the seed took over
-    // 13 minutes in the full suite against under 2 alone. Planning each call
-    // afresh keeps it at the latter. Test-only: a real seed commits per action.
+    // from empty to tens of thousands of rows. After earlier tests, autovacuum
+    // records them as empty, and plans made on that belief scan sequentially:
+    // the test took over 13 minutes in the full suite against under 3 alone.
+    // Planning each trigger call afresh keeps the seed fast, and ANALYZE
+    // afterwards (it sees this transaction's rows) does the same for the
+    // checks. Test-only: a real seed commits after each action.
     DB::statement('set local plan_cache_mode = force_custom_plan');
 
     $tenant = DemoDataset::seed($today);
+    DB::statement('analyze');
     expect($tenant)->toBeInstanceOf(Tenant::class)
         ->and(DemoDataset::seed($today))->toBeNull(); // seeding twice changes nothing
 
