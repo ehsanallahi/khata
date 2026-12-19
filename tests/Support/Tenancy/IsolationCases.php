@@ -9,6 +9,7 @@ use App\Actions\Journal\CreateDraftEntry;
 use App\Actions\Periods\OpenFiscalYear;
 use App\Ledger\EntryInput;
 use App\Models\Account;
+use App\Models\Period;
 use App\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Closure;
@@ -39,6 +40,26 @@ final class IsolationCases
                 '/api/v1/_testing/probes/'.self::probeIn($other),
             ],
 
+            'accounts.update' => fn (Tenant $other): array => [
+                'PATCH', '/api/v1/accounts/'.self::accountIn($other), ['name' => 'hijacked'],
+            ],
+            'accounts.destroy' => fn (Tenant $other): array => [
+                'DELETE', '/api/v1/accounts/'.self::accountIn($other),
+            ],
+            'accounts.ledger' => fn (Tenant $other): array => [
+                'GET', '/api/v1/accounts/'.self::accountIn($other).'/ledger',
+            ],
+
+            'periods.close' => fn (Tenant $other): array => [
+                'POST', '/api/v1/periods/'.self::periodIn($other).'/close',
+            ],
+            'periods.reopen' => fn (Tenant $other): array => [
+                'POST', '/api/v1/periods/'.self::periodIn($other).'/reopen',
+            ],
+            'periods.lock' => fn (Tenant $other): array => [
+                'POST', '/api/v1/periods/'.self::periodIn($other).'/lock',
+            ],
+
             'journal-entries.show' => fn (Tenant $other): array => [
                 'GET', '/api/v1/journal-entries/'.self::draftIn($other),
             ],
@@ -63,6 +84,17 @@ final class IsolationCases
             $tenant,
             fn (): int => Probe::query()->create(['label' => 'theirs'])->id,
         );
+    }
+
+    private static function accountIn(Tenant $tenant): int
+    {
+        // A leaf with no lines: deletable, so a 2xx would mean a real leak.
+        return self::ledgerTenant($tenant, fn (): int => LedgerFixtures::account('5800'));
+    }
+
+    private static function periodIn(Tenant $tenant): int
+    {
+        return self::ledgerTenant($tenant, fn (): int => Period::query()->orderBy('starts_on')->valueOrFail('id'));
     }
 
     private static function draftIn(Tenant $tenant): int

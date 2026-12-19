@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Periods;
 
+use App\Audit\AuditEvent;
+use App\Audit\AuditLogger;
 use App\Enums\FiscalYearStatus;
 use App\Models\FiscalYear;
 use App\Models\Period;
@@ -19,7 +21,10 @@ use RaviStack\Ledger\Period\PeriodStatus;
  */
 final readonly class OpenFiscalYear
 {
-    public function __construct(private TenantContext $context) {}
+    public function __construct(
+        private TenantContext $context,
+        private AuditLogger $audit,
+    ) {}
 
     public function execute(int $startingCalendarYear): FiscalYear
     {
@@ -41,6 +46,11 @@ final readonly class OpenFiscalYear
                     'status' => PeriodStatus::Open,
                 ]);
             }
+
+            $this->audit->record(AuditEvent::Created, $year, null, [
+                ...$year->auditSnapshot(),
+                'periods' => $year->periods()->count(),
+            ]);
 
             return $year;
         });

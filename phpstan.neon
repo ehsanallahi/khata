@@ -14,3 +14,9 @@ parameters:
         - packages/ledger/src
         - packages/ledger/tests/Fakes
     tmpDir: storage/framework/cache/phpstan
+    # Larastan compares paths case-sensitively. Under composer.bat the working
+    # directory (and so every analysed path) can arrive as lower-case `d:`
+    # while config_path() is `D:`; deriving the directory from the working
+    # directory keeps both in the same case.
+    configDirectories:
+        - %currentWorkingDirectory%/config

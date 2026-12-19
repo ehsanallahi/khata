@@ -11,7 +11,13 @@ import { t, type MessageKey } from '@/i18n';
 const session = useSessionStore();
 const router = useRouter();
 
-const navigation: { to: string; label: MessageKey }[] = [{ to: '/', label: 'nav.dashboard' }];
+const navigation: { to: string; label: MessageKey; exact?: boolean }[] = [
+    { to: '/', label: 'nav.dashboard', exact: true },
+    { to: '/journal', label: 'nav.journal' },
+    { to: '/accounts', label: 'nav.accounts' },
+    { to: '/reports/trial-balance', label: 'nav.trial_balance' },
+    { to: '/settings/periods', label: 'nav.periods' },
+];
 
 async function logout(): Promise<void> {
     await session.logout();
@@ -39,7 +45,8 @@ async function logout(): Promise<void> {
                     :key="item.to"
                     :to="item.to"
                     class="block px-4 py-1.5 hover:bg-slate-100"
-                    exact-active-class="bg-blue-50 font-medium text-blue-800"
+                    :active-class="item.exact ? '' : 'bg-blue-50 font-medium text-blue-800'"
+                    :exact-active-class="item.exact ? 'bg-blue-50 font-medium text-blue-800' : ''"
                 >
                     {{ t(item.label) }}
                 </RouterLink>

@@ -1,8 +1,12 @@
 import type { Pinia } from 'pinia';
 import { createRouter, createWebHistory, type Router } from 'vue-router';
+import { accountsRoutes } from '@/features/accounts/routes';
 import { authRoutes } from '@/features/auth/routes';
 import { useSessionStore } from '@/features/auth/store';
 import { dashboardRoutes } from '@/features/dashboard/routes';
+import { journalRoutes } from '@/features/journal/routes';
+import { reportsRoutes } from '@/features/reports/routes';
+import { settingsRoutes } from '@/features/settings/routes';
 
 declare module 'vue-router' {
     interface RouteMeta {
@@ -19,7 +23,7 @@ export function createAppRouter(pinia: Pinia): Router {
             {
                 path: '/',
                 component: () => import('@/layouts/AppShell.vue'),
-                children: [...dashboardRoutes],
+                children: [...dashboardRoutes, ...journalRoutes, ...accountsRoutes, ...reportsRoutes, ...settingsRoutes],
             },
             { path: '/:pathMatch(.*)*', redirect: '/' },
         ],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Audit\Auditable;
 use App\Tenancy\BelongsToTenant;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -32,7 +33,7 @@ use RaviStack\Ledger\Money\Money;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-final class Account extends Model
+final class Account extends Model implements Auditable
 {
     use BelongsToTenant;
 
@@ -101,6 +102,25 @@ final class Account extends Model
         $balance = $this->balanceAsOf($date);
 
         return $this->type->normalSide() === Side::Debit ? $balance : $balance->negate();
+    }
+
+    public function auditType(): string
+    {
+        return 'accounts';
+    }
+
+    public function auditSnapshot(): array
+    {
+        return [
+            'code' => $this->code,
+            'name' => $this->name,
+            'type' => $this->type->value,
+            'subtype' => $this->subtype,
+            'parent_id' => $this->parent_id,
+            'currency' => $this->currency,
+            'is_postable' => $this->is_postable,
+            'is_archived' => $this->is_archived,
+        ];
     }
 
     protected function casts(): array

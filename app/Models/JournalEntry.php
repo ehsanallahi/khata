@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Audit\Auditable;
 use App\Enums\EntryStatus;
 use App\Tenancy\BelongsToTenant;
 use Carbon\CarbonImmutable;
@@ -32,7 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-final class JournalEntry extends Model
+final class JournalEntry extends Model implements Auditable
 {
     use BelongsToTenant;
 
@@ -102,6 +103,41 @@ final class JournalEntry extends Model
     public function sourceLabel(): string
     {
         return $this->source_id === null ? $this->source_type : "{$this->source_type}:{$this->source_id}";
+    }
+
+    public function auditType(): string
+    {
+        return 'journal-entries';
+    }
+
+    /**
+     * Header and lines. Reads the lines fresh unless already loaded, so a
+     * snapshot taken before a draft's lines are replaced shows the old ones.
+     */
+    public function auditSnapshot(): array
+    {
+        $lines = $this->relationLoaded('lines') ? $this->lines : $this->lines()->get();
+
+        return [
+            'entry_number' => $this->entry_number,
+            'entry_date' => $this->entry_date->format('Y-m-d'),
+            'description' => $this->description,
+            'reference' => $this->reference,
+            'status' => $this->status->value,
+            'source_type' => $this->source_type,
+            'source_id' => $this->source_id,
+            'reversed_entry_id' => $this->reversed_entry_id,
+            'lines' => $lines->map(fn (JournalLine $line): array => [
+                'account_id' => $line->account_id,
+                'debit' => $line->debit_minor,
+                'credit' => $line->credit_minor,
+                'currency' => $line->currency,
+                'base_debit' => $line->base_debit_minor,
+                'base_credit' => $line->base_credit_minor,
+                'fx_rate' => $line->fx_rate,
+                'memo' => $line->memo,
+            ])->values()->all(),
+        ];
     }
 
     protected function casts(): array

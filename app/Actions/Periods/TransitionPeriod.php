@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Periods;
 
+use App\Audit\AuditEvent;
+use App\Audit\AuditLogger;
 use App\Models\Period;
 use Illuminate\Support\Facades\DB;
 use RaviStack\Ledger\Period\PeriodStatus;
@@ -12,8 +14,10 @@ use RaviStack\Ledger\Period\PeriodStatus;
  * Close (open → closed), reopen (closed → open) or lock (→ locked, forever).
  * Who may do which is a policy concern (FR-8.4), checked by the caller.
  */
-final class TransitionPeriod
+final readonly class TransitionPeriod
 {
+    public function __construct(private AuditLogger $audit) {}
+
     public function execute(Period $period, PeriodStatus $to): Period
     {
         return DB::transaction(function () use ($period, $to): Period {
@@ -21,7 +25,15 @@ final class TransitionPeriod
             $locked = Period::query()->lockForUpdate()->findOrFail($period->id);
 
             $locked->status->assertCanTransitionTo($to);
+            $before = $locked->auditSnapshot();
             $locked->update(['status' => $to]);
+
+            $event = match ($to) {
+                PeriodStatus::Open => AuditEvent::Reopened,
+                PeriodStatus::Closed => AuditEvent::Closed,
+                PeriodStatus::Locked => AuditEvent::Locked,
+            };
+            $this->audit->record($event, $locked, $before, $locked->auditSnapshot());
 
             return $locked;
         });

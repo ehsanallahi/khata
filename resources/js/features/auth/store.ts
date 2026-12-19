@@ -23,6 +23,12 @@ export const useSessionStore = defineStore('session', () => {
         return current.tenants.find((tenant) => tenant.id === current.active_tenant_id) ?? null;
     });
 
+    // FR-8.4: the SPA hides what the policy would refuse. The server still
+    // decides; these only shape the screen.
+    const role = computed(() => activeTenant.value?.role ?? null);
+    const canWrite = computed(() => role.value === 'owner' || role.value === 'accountant');
+    const isOwner = computed(() => role.value === 'owner');
+
     async function load(): Promise<void> {
         try {
             user.value = await sessionApi.me();
@@ -50,5 +56,5 @@ export const useSessionStore = defineStore('session', () => {
         user.value = await sessionApi.switchTenant(tenantId);
     }
 
-    return { user, loaded, isAuthenticated, activeTenant, load, login, logout, switchTenant };
+    return { user, loaded, isAuthenticated, activeTenant, role, canWrite, isOwner, load, login, logout, switchTenant };
 });

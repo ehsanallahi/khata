@@ -58,6 +58,35 @@ describe('api client', () => {
         expect(init.body).toBe(JSON.stringify({ email: 'a@b.test' }));
     });
 
+    it('sends an Idempotency-Key on writes and keeps it for the 419 retry', async () => {
+        document.cookie = 'XSRF-TOKEN=stale; path=/';
+        fetchMock
+            .mockResolvedValueOnce(jsonResponse(419, {}))
+            .mockResolvedValueOnce(new Response(null, { status: 204 }))
+            .mockResolvedValueOnce(jsonResponse(201, { ok: true }));
+
+        await api.post('/journal-entries', {}, { idempotencyKey: 'save-1' });
+
+        const keys = fetchMock.mock.calls
+            .filter((call) => call[0] === '/api/v1/journal-entries')
+            .map((call) => ((call[1] as RequestInit).headers as Record<string, string>)['Idempotency-Key']);
+        expect(keys).toEqual(['save-1', 'save-1']);
+    });
+
+    it('generates a key per write when none is given, and none for reads', async () => {
+        document.cookie = 'XSRF-TOKEN=t; path=/';
+        fetchMock.mockImplementation(async () => jsonResponse(200, {}));
+
+        await api.post('/a');
+        await api.post('/a');
+        await api.get('/a');
+
+        const keys = fetchMock.mock.calls.map((call) => ((call[1] as RequestInit).headers as Record<string, string>)['Idempotency-Key']);
+        expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+        expect(keys[1]).not.toBe(keys[0]);
+        expect(keys[2]).toBeUndefined();
+    });
+
     it('does not fetch the CSRF cookie for GET requests', async () => {
         fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
 

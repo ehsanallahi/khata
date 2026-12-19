@@ -12,10 +12,11 @@ use RaviStack\Ledger\Money\Currency;
 use RaviStack\Ledger\Money\Money;
 
 /**
- * Per-account base-currency debits, credits and net from posted lines in a
- * date range (FR-7.1). The net column totals to exactly zero for any range,
- * because every posted entry balances. The full report with comparatives
- * and export is phase 6; this is the query it will sit on.
+ * Per-account base-currency debits, credits and net from posted lines up to
+ * a date, optionally from a date (FR-7.1). With no start date it is the
+ * classic trial balance as at $to; with one it shows the period's movements.
+ * The net column totals to exactly zero either way, because every posted
+ * entry balances. Comparatives are phase 6.
  */
 final readonly class TrialBalance
 {
@@ -29,7 +30,7 @@ final readonly class TrialBalance
      *     total_net: Money
      * }
      */
-    public function between(DateTimeInterface $from, DateTimeInterface $to): array
+    public function between(?DateTimeInterface $from, DateTimeInterface $to): array
     {
         $currency = new Currency($this->context->tenant()->base_currency);
 
@@ -38,7 +39,8 @@ final readonly class TrialBalance
             ->join('accounts as a', 'a.id', '=', 'l.account_id')
             ->where('l.tenant_id', $this->context->id())
             ->where('e.status', 'posted')
-            ->whereBetween('e.entry_date', [$from->format('Y-m-d'), $to->format('Y-m-d')])
+            ->where('e.entry_date', '<=', $to->format('Y-m-d'))
+            ->when($from !== null, fn ($q) => $q->where('e.entry_date', '>=', $from?->format('Y-m-d')))
             ->groupBy('a.id', 'a.code', 'a.name', 'a.type')
             ->orderBy('a.code')
             ->get([

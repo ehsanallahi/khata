@@ -23,7 +23,23 @@ export class ApiError extends Error {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
-const BASE = '/api/v1';
+export interface WriteOptions {
+    /**
+     * Idempotency-Key for this write (SRS §7). Pass the same key when the
+     * user retries the same action (a form that failed on the network keeps
+     * its key until it succeeds), so the server runs it once. When omitted,
+     * each call gets a fresh key, which still covers this client's own retry.
+     */
+    idempotencyKey?: string;
+}
+
+export const BASE_URL = '/api/v1';
+
+/** A fresh key for one logical write. */
+export function newIdempotencyKey(): string {
+    return crypto.randomUUID();
+}
+
 const XSRF_COOKIE = 'XSRF-TOKEN';
 
 let csrfRequest: Promise<void> | null = null;
@@ -61,7 +77,7 @@ function toApiError(status: number, payload: unknown): ApiError {
     );
 }
 
-async function send(method: Method, path: string, body: unknown): Promise<Response> {
+async function send(method: Method, path: string, body: unknown, idempotencyKey: string | null): Promise<Response> {
     const headers: Record<string, string> = {
         Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
@@ -71,12 +87,16 @@ async function send(method: Method, path: string, body: unknown): Promise<Respon
         headers['Content-Type'] = 'application/json';
     }
 
+    if (idempotencyKey !== null) {
+        headers['Idempotency-Key'] = idempotencyKey;
+    }
+
     const token = readCookie(XSRF_COOKIE);
     if (token !== null) {
         headers['X-XSRF-TOKEN'] = token;
     }
 
-    return fetch(`${BASE}${path}`, {
+    return fetch(`${BASE_URL}${path}`, {
         method,
         headers,
         credentials: 'same-origin',
@@ -84,17 +104,21 @@ async function send(method: Method, path: string, body: unknown): Promise<Respon
     });
 }
 
-export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
-    if (method !== 'GET' && readCookie(XSRF_COOKIE) === null) {
+export async function request<T>(method: Method, path: string, body?: unknown, options: WriteOptions = {}): Promise<T> {
+    const write = method !== 'GET';
+    const idempotencyKey = write ? (options.idempotencyKey ?? newIdempotencyKey()) : null;
+
+    if (write && readCookie(XSRF_COOKIE) === null) {
         await refreshCsrfCookie();
     }
 
-    let response = await send(method, path, body);
+    let response = await send(method, path, body, idempotencyKey);
 
-    // 419: the CSRF token expired with the session. Refresh it and retry once.
+    // 419: the CSRF token expired with the session. Refresh it and retry once,
+    // with the same idempotency key.
     if (response.status === 419) {
         await refreshCsrfCookie();
-        response = await send(method, path, body);
+        response = await send(method, path, body, idempotencyKey);
     }
 
     if (response.status === 204) {
@@ -112,7 +136,7 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
 
 export const api = {
     get: <T>(path: string) => request<T>('GET', path),
-    post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
-    patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
-    delete: <T>(path: string) => request<T>('DELETE', path),
+    post: <T>(path: string, body?: unknown, options?: WriteOptions) => request<T>('POST', path, body, options),
+    patch: <T>(path: string, body?: unknown, options?: WriteOptions) => request<T>('PATCH', path, body, options),
+    delete: <T>(path: string, options?: WriteOptions) => request<T>('DELETE', path, undefined, options),
 };

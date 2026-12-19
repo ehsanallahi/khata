@@ -15,7 +15,10 @@ use App\Http\Requests\Journal\ListJournalEntriesRequest;
 use App\Http\Requests\Journal\ReverseJournalEntryRequest;
 use App\Http\Resources\JournalEntryResource;
 use App\Ledger\EntryInput;
+use App\Ledger\Queries\JournalSearch;
 use App\Models\JournalEntry;
+use App\Models\JournalLine;
+use App\Support\Csv;
 use App\Tenancy\TenantContext;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,6 +27,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use RaviStack\Ledger\Money\Currency;
+use RaviStack\Ledger\Money\Money;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * FR-2 journal endpoints (SRS §7). There is deliberately no route that
@@ -33,28 +38,17 @@ final class JournalEntryController extends Controller
 {
     public function __construct(private readonly TenantContext $context) {}
 
-    public function index(ListJournalEntriesRequest $request): AnonymousResourceCollection
+    public function index(ListJournalEntriesRequest $request, JournalSearch $search): AnonymousResourceCollection|StreamedResponse
     {
         Gate::authorize('viewAny', JournalEntry::class);
 
-        $sort = $request->string('sort', '-entry_date')->toString();
+        $query = $search->query($request->filters())->with(['lines.account', 'reversal']);
 
-        $entries = JournalEntry::query()
-            ->with(['lines.account', 'reversal'])
-            ->when($request->filled('from'), fn (Builder $q) => $q->where('entry_date', '>=', $request->string('from')->toString()))
-            ->when($request->filled('to'), fn (Builder $q) => $q->where('entry_date', '<=', $request->string('to')->toString()))
-            ->when($request->filled('status'), fn (Builder $q) => $q->where('status', $request->string('status')->toString()))
-            ->when($request->filled('source'), fn (Builder $q) => $q->where('source_type', $request->string('source')->toString()))
-            ->when($request->filled('account'), fn (Builder $q) => $q->whereHas('lines', fn (Builder $l) => $l->where('account_id', $request->integer('account'))))
-            ->when($request->filled('q'), function (Builder $q) use ($request): void {
-                $term = '%'.addcslashes($request->string('q')->toString(), '%_\\').'%';
-                $q->where(fn (Builder $w) => $w->whereLike('description', $term)->orWhereLike('reference', $term));
-            })
-            ->orderBy(ltrim($sort, '-'), str_starts_with($sort, '-') ? 'desc' : 'asc')
-            ->orderBy('id', 'desc')
-            ->paginate($request->integer('per_page', 50));
+        if ($request->input('export') === 'csv') {
+            return $this->csv($query);
+        }
 
-        return JournalEntryResource::collection($entries);
+        return JournalEntryResource::collection($query->paginate($request->integer('per_page', 50)));
     }
 
     public function show(JournalEntry $journalEntry): JournalEntryResource
@@ -109,6 +103,43 @@ final class JournalEntryController extends Controller
         );
 
         return $this->resource($reversal)->response()->setStatusCode(201);
+    }
+
+    /**
+     * One row per line, base currency, in the list's order (FR-2.4).
+     *
+     * @param  Builder<JournalEntry>  $query
+     */
+    private function csv(Builder $query): StreamedResponse
+    {
+        $base = $this->baseCurrency();
+
+        $rows = (function () use ($query, $base): iterable {
+            foreach ($query->lazy(200) as $entry) {
+                foreach ($entry->lines as $line) {
+                    /** @var JournalLine $line */
+                    yield [
+                        $entry->entry_number,
+                        $entry->entry_date->format('Y-m-d'),
+                        $entry->status->value,
+                        $entry->description,
+                        $entry->reference,
+                        $entry->sourceLabel(),
+                        $line->account?->code,
+                        $line->account?->name,
+                        Money::of($line->base_debit_minor, $base)->toDecimalString(),
+                        Money::of($line->base_credit_minor, $base)->toDecimalString(),
+                        $line->memo,
+                    ];
+                }
+            }
+        })();
+
+        return Csv::download(
+            'journal-'.$this->context->today()->format('Y-m-d').'.csv',
+            ['entry_number', 'entry_date', 'status', 'description', 'reference', 'source', 'account_code', 'account_name', 'debit', 'credit', 'memo'],
+            $rows,
+        );
     }
 
     private function resource(JournalEntry $entry): JournalEntryResource

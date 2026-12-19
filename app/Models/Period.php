@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Audit\Auditable;
 use App\Tenancy\BelongsToTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
@@ -22,7 +23,7 @@ use RaviStack\Ledger\Period\PeriodStatus;
  * @property CarbonImmutable $ends_on
  * @property PeriodStatus $status
  */
-final class Period extends Model
+final class Period extends Model implements Auditable
 {
     use BelongsToTenant;
 
@@ -34,6 +35,20 @@ final class Period extends Model
     public function fiscalYear(): BelongsTo
     {
         return $this->belongsTo(FiscalYear::class);
+    }
+
+    public function auditType(): string
+    {
+        return 'periods';
+    }
+
+    public function auditSnapshot(): array
+    {
+        return [
+            'starts_on' => $this->starts_on->format('Y-m-d'),
+            'ends_on' => $this->ends_on->format('Y-m-d'),
+            'status' => $this->status->value,
+        ];
     }
 
     protected function casts(): array

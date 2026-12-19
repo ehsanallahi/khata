@@ -35,8 +35,9 @@ read — flag anything subtle in those diffs rather than relying on a green suit
 | Phase | Status |
 | --- | --- |
 | 1. Foundations | done |
-| 2. Ledger package | done — awaiting review ([docs/phase-2-review.md](docs/phase-2-review.md)) |
-| 3–7 | not started |
+| 2. Ledger package | done ([docs/phase-2-review.md](docs/phase-2-review.md)) |
+| 3. Chart of accounts and journal UI | done — awaiting review ([docs/phase-3-review.md](docs/phase-3-review.md)) |
+| 4–7 | not started |
 
 ## Architecture
 
@@ -76,6 +77,11 @@ read — flag anything subtle in those diffs rather than relying on a green suit
   (`withEvents(discover: false)`) — register listeners explicitly, or they run twice.
 - `account_period_balances` is a cache. `php artisan ledger:balances` checks it against
   the journal (exit 1 on drift); `--rebuild` recomputes it.
+- Every action that creates, changes, posts, reverses, closes or locks a record writes
+  an audit row with `App\Audit\AuditLogger` inside its own transaction (FR-8.5).
+  `audit_logs` is append-only in the database; there is no route that changes it.
+- Writes on the tenant route group honour `Idempotency-Key` (`EnforceIdempotency`).
+  The SPA's `api` client sends one per write; forms keep theirs across retries.
 - New posting paths (invoice issue, payments, bank matches) must be added to the
   dataset in `tests/Feature/Invariants/ClosedPeriodsRejectPostingsTest.php`.
 
@@ -130,6 +136,16 @@ any one of them.
 
 - Python on this machine defaults to cp1252. Run scripts with `PYTHONUTF8=1` or pass
   `encoding='utf-8'`, or non-ASCII characters get written as invalid UTF-8.
+  Text-mode writes also turn `\n` into CRLF; open with `newline='\n'` (the repo is LF).
+- There is no `.env.testing`: `php artisan … --env=testing` falls back to `.env` and
+  hits the **dev** database. The test database is set in `phpunit.xml` only; to touch
+  it from artisan, prefix `DB_DATABASE=khata_test`. Tests migrate it themselves.
+- Some terminals start in a lower-case `d:` working directory. Windows paths are
+  case-insensitive but PHP and Node string comparisons are not. `phpstan.neon` sets
+  Larastan's `configDirectories` from the working directory, and `npm run test` goes
+  through [scripts/vitest.mjs](scripts/vitest.mjs), which re-launches Vitest from the
+  canonical-case directory. Without these you get 192 false "`env()` outside config"
+  errors, or every Vitest file failing with "reading 'config'".
 
 ## Commits
 

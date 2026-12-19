@@ -15,6 +15,20 @@ use RaviStack\Ledger\Account\AccountType;
 final class ChartTemplate
 {
     /**
+     * Subtypes of the accounts other modules post to by role. At most one of
+     * each per tenant (a partial unique index); they cannot be archived,
+     * deleted or retyped.
+     */
+    public const array SYSTEM_SUBTYPES = [
+        'accounts_receivable',
+        'accounts_payable',
+        'tax_payable',
+        'tax_recoverable',
+        'retained_earnings',
+        'fx_gain_loss',
+    ];
+
+    /**
      * Parents always precede their children.
      *
      * @return list<array{code: string, name: string, type: AccountType, parent: ?string, postable: bool, subtype: ?string}>

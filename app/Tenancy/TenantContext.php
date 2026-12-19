@@ -7,6 +7,7 @@ namespace App\Tenancy;
 use App\Enums\TenantRole;
 use App\Models\Tenant;
 use App\Tenancy\Exceptions\MissingTenantContext;
+use Carbon\CarbonImmutable;
 
 /**
  * The tenant the current request (or console job) is acting for.
@@ -50,6 +51,15 @@ final class TenantContext
     public function id(): int
     {
         return $this->tenant()->id;
+    }
+
+    /**
+     * Today's date where the tenant is (§2: the tenant timezone applies at
+     * the edge). The default "as of" and entry date for the tenant's users.
+     */
+    public function today(): CarbonImmutable
+    {
+        return CarbonImmutable::now($this->tenant()->timezone)->startOfDay();
     }
 
     /**

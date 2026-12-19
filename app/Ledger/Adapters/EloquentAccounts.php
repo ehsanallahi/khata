@@ -13,6 +13,17 @@ final class EloquentAccounts implements Accounts
 {
     public function findMany(array $ids): array
     {
+        // Key-share locks, held to commit: an account cannot be archived,
+        // re-typed or given a child (those take FOR UPDATE) while a posting
+        // that checked it is in flight. Key share does not conflict with the
+        // balance projector's FOR NO KEY UPDATE, so concurrent postings to
+        // one account do not deadlock.
+        //
+        // The view query below is a separate statement on purpose: under
+        // READ COMMITTED it takes a fresh snapshot after any wait for the
+        // lock, so it sees a child or archive committed in the meantime.
+        Account::query()->whereKey($ids)->orderBy('id')->lock('for key share')->pluck('id');
+
         $accounts = Account::query()
             ->whereKey($ids)
             ->withExists('children')

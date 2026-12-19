@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Exceptions\DomainRuleViolation;
+use App\Http\Middleware\EnforceIdempotency;
 use App\Http\Middleware\ResolveTenant;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'tenant' => ResolveTenant::class,
+            'idempotent' => EnforceIdempotency::class,
         ]);
 
         // The tenant must be known before route model binding runs, or the

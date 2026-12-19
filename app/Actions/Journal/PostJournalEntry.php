@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Journal;
 
+use App\Audit\AuditEvent;
+use App\Audit\AuditLogger;
 use App\Ledger\Events\JournalEntryPosted;
 use App\Models\JournalEntry as JournalEntryModel;
 use App\Tenancy\TenantContext;
@@ -21,6 +23,7 @@ final readonly class PostJournalEntry
     public function __construct(
         private Poster $poster,
         private TenantContext $context,
+        private AuditLogger $audit,
     ) {}
 
     public function execute(JournalEntry $entry): JournalEntryModel
@@ -30,7 +33,10 @@ final readonly class PostJournalEntry
 
             event(new JournalEntryPosted($this->context->id(), $result->entryId));
 
-            return JournalEntryModel::query()->findOrFail($result->entryId);
+            $posted = JournalEntryModel::query()->findOrFail($result->entryId);
+            $this->audit->record(AuditEvent::Posted, $posted, null, $posted->auditSnapshot());
+
+            return $posted;
         });
     }
 }

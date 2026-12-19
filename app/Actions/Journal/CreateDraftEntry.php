@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Journal;
 
+use App\Audit\AuditEvent;
+use App\Audit\AuditLogger;
 use App\Models\JournalEntry as JournalEntryModel;
 use Illuminate\Support\Facades\DB;
 use RaviStack\Ledger\Journal\JournalEntry;
@@ -16,12 +18,19 @@ use RaviStack\Ledger\Posting\Ports\Journal;
  */
 final readonly class CreateDraftEntry
 {
-    public function __construct(private Journal $journal) {}
+    public function __construct(
+        private Journal $journal,
+        private AuditLogger $audit,
+    ) {}
 
     public function execute(JournalEntry $entry): JournalEntryModel
     {
-        return DB::transaction(
-            fn (): JournalEntryModel => JournalEntryModel::query()->findOrFail($this->journal->insertDraft($entry)),
-        );
+        return DB::transaction(function () use ($entry): JournalEntryModel {
+            $model = JournalEntryModel::query()->findOrFail($this->journal->insertDraft($entry));
+
+            $this->audit->record(AuditEvent::Created, $model, null, $model->auditSnapshot());
+
+            return $model;
+        });
     }
 }

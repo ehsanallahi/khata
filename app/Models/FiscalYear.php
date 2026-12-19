@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Audit\Auditable;
 use App\Enums\FiscalYearStatus;
 use App\Tenancy\BelongsToTenant;
 use Carbon\CarbonImmutable;
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable $ends_on
  * @property FiscalYearStatus $status
  */
-final class FiscalYear extends Model
+final class FiscalYear extends Model implements Auditable
 {
     use BelongsToTenant;
 
@@ -29,6 +30,20 @@ final class FiscalYear extends Model
     public function periods(): HasMany
     {
         return $this->hasMany(Period::class)->orderBy('starts_on');
+    }
+
+    public function auditType(): string
+    {
+        return 'fiscal-years';
+    }
+
+    public function auditSnapshot(): array
+    {
+        return [
+            'starts_on' => $this->starts_on->format('Y-m-d'),
+            'ends_on' => $this->ends_on->format('Y-m-d'),
+            'status' => $this->status->value,
+        ];
     }
 
     protected function casts(): array
