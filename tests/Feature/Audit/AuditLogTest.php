@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Audit\Auditable;
 use App\Enums\TenantRole;
+use App\Http\Requests\Audit\ListAuditLogsRequest;
 use App\Models\AuditLog;
 use App\Models\JournalEntry;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Ledger\LedgerFixtures;
+use Tests\Support\Sales\SalesFixtures;
 
 /*
 | FR-8.5 and §6 Auditability: every create, update, post, reverse, close and
@@ -123,4 +126,28 @@ it('never shows another tenant\'s history', function (): void {
         ->assertJsonCount(0, 'data');
 
     expect(JournalEntry::query()->count())->toBe(0);
+});
+
+it('serves the history of every auditable record type, invoices included', function (): void {
+    $invoice = SalesFixtures::issuedInvoice(SalesFixtures::customer());
+
+    $this->actingAsMember($this->owner, $this->tenant)->getJson("/api/v1/audit-logs?auditable_type=invoices&auditable_id={$invoice->id}")
+        ->assertOk()
+        ->assertJsonPath('data.0.attributes.event', 'issued')
+        ->assertJsonPath('data.0.attributes.auditable_type', 'invoices');
+
+    // The list of filterable types is every type a model reports.
+    $models = glob(app_path('Models/*.php')) ?: [];
+    $reported = [];
+    foreach ($models as $file) {
+        $class = 'App\\Models\\'.basename($file, '.php');
+        if (is_subclass_of($class, Auditable::class)) {
+            $reported[] = (new $class)->auditType();
+        }
+    }
+    sort($reported);
+    $accepted = ListAuditLogsRequest::TYPES;
+    sort($accepted);
+
+    expect($accepted)->toBe($reported);
 });

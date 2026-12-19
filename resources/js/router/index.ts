@@ -5,7 +5,10 @@ import { authRoutes } from '@/features/auth/routes';
 import { useSessionStore } from '@/features/auth/store';
 import { dashboardRoutes } from '@/features/dashboard/routes';
 import { journalRoutes } from '@/features/journal/routes';
+import { paymentsRoutes } from '@/features/payments/routes';
+import { purchasesRoutes } from '@/features/purchases/routes';
 import { reportsRoutes } from '@/features/reports/routes';
+import { salesRoutes } from '@/features/sales/routes';
 import { settingsRoutes } from '@/features/settings/routes';
 
 declare module 'vue-router' {
@@ -23,7 +26,15 @@ export function createAppRouter(pinia: Pinia): Router {
             {
                 path: '/',
                 component: () => import('@/layouts/AppShell.vue'),
-                children: [...dashboardRoutes, ...journalRoutes, ...accountsRoutes, ...reportsRoutes, ...settingsRoutes],
+                children: [
+                    ...dashboardRoutes,
+                    ...journalRoutes, ...accountsRoutes,
+                    ...salesRoutes,
+                    ...purchasesRoutes,
+                    ...paymentsRoutes,
+                    ...reportsRoutes,
+                    ...settingsRoutes,
+                ],
             },
             { path: '/:pathMatch(.*)*', redirect: '/' },
         ],

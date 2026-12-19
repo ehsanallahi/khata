@@ -44,3 +44,13 @@ export function formatMonth(ymd: string): string {
         new Date(Date.UTC(year, month - 1, 1)),
     );
 }
+
+/** A plain Y-m-d date plus whole days, e.g. for a due date from payment terms. */
+export function addDays(ymd: string, days: number): string {
+    const [year, month, day] = ymd.split('-').map(Number);
+    if (year === undefined || month === undefined || day === undefined || Number.isNaN(year + month + day)) {
+        return ymd;
+    }
+
+    return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}

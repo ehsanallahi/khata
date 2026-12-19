@@ -20,4 +20,9 @@ enum AuditEvent: string
     case Closed = 'closed';
     case Reopened = 'reopened';
     case Locked = 'locked';
+    case Issued = 'issued';
+    case Approved = 'approved';
+    case Voided = 'voided';
+    case Sent = 'sent';
+    case Allocated = 'allocated';
 }

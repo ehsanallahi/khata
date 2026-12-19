@@ -11,12 +11,48 @@ import { t, type MessageKey } from '@/i18n';
 const session = useSessionStore();
 const router = useRouter();
 
-const navigation: { to: string; label: MessageKey; exact?: boolean }[] = [
-    { to: '/', label: 'nav.dashboard', exact: true },
-    { to: '/journal', label: 'nav.journal' },
-    { to: '/accounts', label: 'nav.accounts' },
-    { to: '/reports/trial-balance', label: 'nav.trial_balance' },
-    { to: '/settings/periods', label: 'nav.periods' },
+interface NavItem {
+    to: string;
+    label: MessageKey;
+    exact?: boolean;
+}
+
+const navigation: { heading: MessageKey | null; items: NavItem[] }[] = [
+    { heading: null, items: [{ to: '/', label: 'nav.dashboard', exact: true }] },
+    {
+        heading: 'nav.sales',
+        items: [
+            { to: '/sales/invoices', label: 'nav.invoices' },
+            { to: '/sales/credit-notes', label: 'nav.credit_notes' },
+            { to: '/sales/customers', label: 'nav.customers' },
+        ],
+    },
+    {
+        heading: 'nav.purchases',
+        items: [
+            { to: '/purchases/bills', label: 'nav.bills' },
+            { to: '/purchases/expenses', label: 'nav.expenses' },
+            { to: '/purchases/vendors', label: 'nav.vendors' },
+        ],
+    },
+    { heading: 'nav.banking', items: [{ to: '/payments', label: 'nav.payments' }] },
+    {
+        heading: 'nav.accounting',
+        items: [
+            { to: '/journal', label: 'nav.journal' },
+            { to: '/accounts', label: 'nav.accounts' },
+            { to: '/reports/trial-balance', label: 'nav.trial_balance' },
+        ],
+    },
+    {
+        heading: 'nav.settings',
+        items: [
+            { to: '/settings/periods', label: 'nav.periods' },
+            { to: '/settings/tax-rates', label: 'nav.tax_rates' },
+            { to: '/settings/bank-accounts', label: 'nav.bank_accounts' },
+            { to: '/settings/exchange-rates', label: 'nav.exchange_rates' },
+        ],
+    },
 ];
 
 async function logout(): Promise<void> {
@@ -39,17 +75,20 @@ async function logout(): Promise<void> {
         </header>
 
         <div class="flex min-h-0 flex-1">
-            <nav :aria-label="t('shell.navigation')" class="w-48 shrink-0 border-r border-slate-300 bg-white py-2">
-                <RouterLink
-                    v-for="item in navigation"
-                    :key="item.to"
-                    :to="item.to"
-                    class="block px-4 py-1.5 hover:bg-slate-100"
-                    :active-class="item.exact ? '' : 'bg-blue-50 font-medium text-blue-800'"
-                    :exact-active-class="item.exact ? 'bg-blue-50 font-medium text-blue-800' : ''"
-                >
-                    {{ t(item.label) }}
-                </RouterLink>
+            <nav :aria-label="t('shell.navigation')" class="w-48 shrink-0 overflow-y-auto border-r border-slate-300 bg-white py-2">
+                <div v-for="group in navigation" :key="group.heading ?? 'home'" class="mb-2">
+                    <h2 v-if="group.heading !== null" class="px-4 pb-0.5 pt-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ t(group.heading) }}</h2>
+                    <RouterLink
+                        v-for="item in group.items"
+                        :key="item.to"
+                        :to="item.to"
+                        class="block px-4 py-1.5 hover:bg-slate-100"
+                        :active-class="item.exact ? '' : 'bg-blue-50 font-medium text-blue-800'"
+                        :exact-active-class="item.exact ? 'bg-blue-50 font-medium text-blue-800' : ''"
+                    >
+                        {{ t(item.label) }}
+                    </RouterLink>
+                </div>
             </nav>
 
             <main class="min-w-0 flex-1 overflow-auto p-4">

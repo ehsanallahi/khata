@@ -83,7 +83,9 @@ async function send(method: Method, path: string, body: unknown, idempotencyKey:
         'X-Requested-With': 'XMLHttpRequest',
     };
 
-    if (body !== undefined) {
+    // FormData (file uploads) sets its own multipart boundary header.
+    const multipart = body instanceof FormData;
+    if (body !== undefined && !multipart) {
         headers['Content-Type'] = 'application/json';
     }
 
@@ -100,7 +102,7 @@ async function send(method: Method, path: string, body: unknown, idempotencyKey:
         method,
         headers,
         credentials: 'same-origin',
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
     });
 }
 
@@ -137,6 +139,8 @@ export async function request<T>(method: Method, path: string, body?: unknown, o
 export const api = {
     get: <T>(path: string) => request<T>('GET', path),
     post: <T>(path: string, body?: unknown, options?: WriteOptions) => request<T>('POST', path, body, options),
+    /** A multipart POST: pass FormData, e.g. for a receipt upload. */
+    upload: <T>(path: string, form: FormData, options?: WriteOptions) => request<T>('POST', path, form, options),
     patch: <T>(path: string, body?: unknown, options?: WriteOptions) => request<T>('PATCH', path, body, options),
     delete: <T>(path: string, options?: WriteOptions) => request<T>('DELETE', path, undefined, options),
 };

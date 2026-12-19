@@ -45,3 +45,8 @@ export function queryString(params: Record<string, string | number | boolean | n
 
     return text === '' ? '' : `?${text}`;
 }
+
+/** A resource as a plain record with a numeric id. */
+export function toRecord<A extends object>(resource: { id: string; attributes: A }): A & { id: number } {
+    return { ...resource.attributes, id: Number(resource.id) };
+}

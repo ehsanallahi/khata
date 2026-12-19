@@ -10,9 +10,30 @@ export type AuditEvent =
     | 'restored'
     | 'closed'
     | 'reopened'
-    | 'locked';
+    | 'locked'
+    | 'issued'
+    | 'approved'
+    | 'voided'
+    | 'sent'
+    | 'allocated';
 
-export type AuditableType = 'journal-entries' | 'accounts' | 'periods' | 'fiscal-years';
+export type AuditableType =
+    | 'journal-entries'
+    | 'accounts'
+    | 'periods'
+    | 'fiscal-years'
+    | 'customers'
+    | 'vendors'
+    | 'tax-rates'
+    | 'bank-accounts'
+    | 'exchange-rates'
+    | 'invoices'
+    | 'credit-notes'
+    | 'bills'
+    | 'expenses'
+    | 'payments'
+    | 'allocations'
+    | 'attachments';
 
 export interface AuditLogAttributes {
     event: AuditEvent;

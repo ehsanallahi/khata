@@ -36,8 +36,9 @@ read — flag anything subtle in those diffs rather than relying on a green suit
 | --- | --- |
 | 1. Foundations | done |
 | 2. Ledger package | done ([docs/phase-2-review.md](docs/phase-2-review.md)) |
-| 3. Chart of accounts and journal UI | done — awaiting review ([docs/phase-3-review.md](docs/phase-3-review.md)) |
-| 4–7 | not started |
+| 3. Chart of accounts and journal UI | done ([docs/phase-3-review.md](docs/phase-3-review.md)) |
+| 4. Sales and purchases | backend and SPA done — awaiting review ([docs/phase-4-review.md](docs/phase-4-review.md)) |
+| 5–7 | not started |
 
 ## Architecture
 
@@ -82,6 +83,12 @@ read — flag anything subtle in those diffs rather than relying on a green suit
   `audit_logs` is append-only in the database; there is no route that changes it.
 - Writes on the tenant route group honour `Idempotency-Key` (`EnforceIdempotency`).
   The SPA's `api` client sends one per write; forms keep theirs across retries.
+- Documents (invoices, credit notes, bills, expenses) go draft → posted → void.
+  Posting goes through `App\Documents\DocumentPoster`; voiding is a reversal. No
+  document stores an amount paid: what is open is derived from active
+  `allocations` (`App\Documents\Settlement`). Allocations are append-only and
+  written only by `App\Documents\Allocator`, which posts realised FX. Lock the
+  source (payment or credit note) before its targets, targets in id order.
 - New posting paths (invoice issue, payments, bank matches) must be added to the
   dataset in `tests/Feature/Invariants/ClosedPeriodsRejectPostingsTest.php`.
 

@@ -2,14 +2,25 @@
 
 declare(strict_types=1);
 
+use App\Actions\Documents\VoidDocument;
 use App\Actions\Journal\CreateDraftEntry;
 use App\Actions\Journal\PostDraftEntry;
 use App\Actions\Journal\PostJournalEntry;
 use App\Actions\Journal\ReverseJournalEntry;
+use App\Actions\Payments\AllocatePayment;
+use App\Actions\Payments\ReversePayment;
 use App\Actions\Periods\TransitionPeriod;
+use App\Actions\Purchases\ApproveBill;
+use App\Actions\Purchases\RecordExpense;
+use App\Actions\Purchases\SaveBillDraft;
+use App\Actions\Sales\IssueCreditNote;
+use App\Actions\Sales\IssueInvoice;
+use App\Actions\Sales\SaveCreditNoteDraft;
+use App\Actions\Sales\SaveInvoiceDraft;
 use App\Ledger\EntryInput;
 use App\Models\JournalEntry;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use RaviStack\Ledger\Exceptions\InvalidPeriodTransition;
@@ -17,6 +28,7 @@ use RaviStack\Ledger\Exceptions\PeriodNotOpen;
 use RaviStack\Ledger\Money\Currency;
 use RaviStack\Ledger\Period\PeriodStatus;
 use Tests\Support\Ledger\LedgerFixtures;
+use Tests\Support\Sales\SalesFixtures;
 
 /*
 | SRS §9 invariant test 7 — closed periods reject postings.
@@ -58,6 +70,58 @@ function postingPaths(): array
             $original = LedgerFixtures::post(5_000, '2026-02-10');
 
             return fn () => app(ReverseJournalEntry::class)->execute($original, new DateTimeImmutable('2026-03-15'));
+        }],
+
+        // ── Phase 4: sales, purchases and payments ──────────────────────────
+        'issue an invoice (POST /invoices/{id}/issue)' => [function () {
+            $draft = app(SaveInvoiceDraft::class)->execute(null, SalesFixtures::invoicePayload(SalesFixtures::customer(), date: '2026-03-15'));
+
+            return fn () => app(IssueInvoice::class)->execute($draft);
+        }],
+        'void an invoice into the period (POST /invoices/{id}/void)' => [function () {
+            $invoice = SalesFixtures::issuedInvoice(SalesFixtures::customer(), date: '2026-02-10');
+
+            return fn () => app(VoidDocument::class)->execute($invoice, CarbonImmutable::parse('2026-03-15'));
+        }],
+        'issue a credit note (POST /credit-notes/{id}/issue)' => [function () {
+            $payload = SalesFixtures::invoicePayload(SalesFixtures::customer(), date: '2026-03-15');
+            $draft = app(SaveCreditNoteDraft::class)->execute(null, $payload);
+
+            return fn () => app(IssueCreditNote::class)->execute($draft);
+        }],
+        'approve a bill (POST /bills/{id}/approve)' => [function () {
+            $draft = app(SaveBillDraft::class)->execute(null, [
+                'vendor_id' => SalesFixtures::vendor()->id,
+                'bill_date' => '2026-03-15',
+                'lines' => [['description' => 'Paper', 'quantity' => '1', 'unit_price' => 50_00, 'account_id' => LedgerFixtures::account('5500')]],
+            ]);
+
+            return fn () => app(ApproveBill::class)->execute($draft);
+        }],
+        'record an expense (POST /expenses)' => [fn () => fn () => app(RecordExpense::class)->execute([
+            'bank_account_id' => SalesFixtures::bank()->id,
+            'expense_date' => '2026-03-15',
+            'lines' => [['description' => 'Taxi', 'quantity' => '1', 'unit_price' => 20_00, 'account_id' => LedgerFixtures::account('5800')]],
+        ])],
+        'record a payment (POST /payments)' => [function () {
+            $customer = SalesFixtures::customer();
+
+            return fn () => SalesFixtures::received($customer, 10_00, date: '2026-03-15');
+        }],
+        'reverse a payment into the period (POST /payments/{id}/reverse)' => [function () {
+            $payment = SalesFixtures::received(SalesFixtures::customer(), 10_00, date: '2026-02-10');
+
+            return fn () => app(ReversePayment::class)->execute($payment, CarbonImmutable::parse('2026-03-15'));
+        }],
+        'allocate across rates, posting realised FX into the period (POST /payments/{id}/allocate)' => [function () {
+            $customer = SalesFixtures::customer('EUR');
+            $bank = SalesFixtures::foreignBank('EUR');
+            $invoice = SalesFixtures::issuedInvoice($customer, [[100_00]], '2026-02-01', fxRate: '1.10');
+            $payment = SalesFixtures::received($customer, 100_00, date: '2026-02-05', fxRate: '1.20', bank: $bank);
+
+            return fn () => app(AllocatePayment::class)->execute(
+                $payment, [['document_id' => $invoice->id, 'amount' => 100_00]], CarbonImmutable::parse('2026-03-15'),
+            );
         }],
     ];
 }

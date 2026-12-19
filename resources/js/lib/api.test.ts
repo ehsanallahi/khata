@@ -146,4 +146,18 @@ describe('api client', () => {
         expect(error.status).toBe(502);
         expect(error.code).toBeNull();
     });
+    it('sends an upload as multipart, leaving the boundary header to the browser', async () => {
+        document.cookie = 'XSRF-TOKEN=token';
+        fetchMock.mockResolvedValueOnce(jsonResponse(201, { data: {} }));
+        const form = new FormData();
+        form.append('file', new Blob(['%PDF-1.4'], { type: 'application/pdf' }), 'receipt.pdf');
+
+        await api.upload('/bills/1/attachments', form);
+
+        const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+        const headers = init.headers as Record<string, string>;
+        expect(init.body).toBe(form);
+        expect(headers['Content-Type']).toBeUndefined();
+        expect(headers['Idempotency-Key']).toMatch(/[0-9a-f-]{36}/);
+    });
 });

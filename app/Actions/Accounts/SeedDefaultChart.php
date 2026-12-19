@@ -7,6 +7,8 @@ namespace App\Actions\Accounts;
 use App\Audit\AuditLogger;
 use App\Ledger\ChartTemplate;
 use App\Models\Account;
+use App\Models\BankAccount;
+use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -14,7 +16,10 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class SeedDefaultChart
 {
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(
+        private AuditLogger $audit,
+        private TenantContext $context,
+    ) {}
 
     public function execute(): void
     {
@@ -32,6 +37,19 @@ final readonly class SeedDefaultChart
                     'is_postable' => $row['postable'],
                 ]);
                 $ids[$row['code']] = $account->id;
+            }
+
+            // Payments and expenses move money through bank accounts; give the
+            // chart's cash and bank accounts one each.
+            $currency = $this->context->tenant()->base_currency;
+            foreach ($created as $account) {
+                if (in_array($account->subtype, ['cash', 'bank'], true)) {
+                    $created[] = BankAccount::query()->create([
+                        'name' => $account->name,
+                        'account_id' => $account->id,
+                        'currency' => $currency,
+                    ]);
+                }
             }
 
             $this->audit->recordCreatedMany($created);

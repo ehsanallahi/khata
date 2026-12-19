@@ -7,14 +7,20 @@ namespace Tests\Support\Tenancy;
 use App\Actions\Accounts\SeedDefaultChart;
 use App\Actions\Journal\CreateDraftEntry;
 use App\Actions\Periods\OpenFiscalYear;
+use App\Actions\Purchases\RecordExpense;
+use App\Actions\Sales\SaveCreditNoteDraft;
+use App\Actions\Sales\SaveInvoiceDraft;
 use App\Ledger\EntryInput;
 use App\Models\Account;
+use App\Models\Attachment;
 use App\Models\Period;
 use App\Models\Tenant;
 use App\Tenancy\TenantContext;
 use Closure;
+use Illuminate\Support\Facades\URL;
 use RaviStack\Ledger\Money\Currency;
 use Tests\Support\Ledger\LedgerFixtures;
+use Tests\Support\Sales\SalesFixtures;
 
 /**
  * One entry per tenant-scoped API route that addresses a record by id
@@ -75,6 +81,56 @@ final class IsolationCases
             'journal-entries.reverse' => fn (Tenant $other): array => [
                 'POST', '/api/v1/journal-entries/'.self::postedIn($other).'/reverse',
             ],
+
+            // ── Sales, purchases and payments ──────────────────────────────
+            'customers.show' => fn (Tenant $o): array => ['GET', '/api/v1/customers/'.self::sales($o, fn () => SalesFixtures::customer()->id)],
+            'customers.update' => fn (Tenant $o): array => ['PATCH', '/api/v1/customers/'.self::sales($o, fn () => SalesFixtures::customer()->id), ['name' => 'hijacked']],
+            'customers.destroy' => fn (Tenant $o): array => ['DELETE', '/api/v1/customers/'.self::sales($o, fn () => SalesFixtures::customer()->id)],
+            'vendors.show' => fn (Tenant $o): array => ['GET', '/api/v1/vendors/'.self::sales($o, fn () => SalesFixtures::vendor()->id)],
+            'vendors.update' => fn (Tenant $o): array => ['PATCH', '/api/v1/vendors/'.self::sales($o, fn () => SalesFixtures::vendor()->id), ['name' => 'hijacked']],
+            'vendors.destroy' => fn (Tenant $o): array => ['DELETE', '/api/v1/vendors/'.self::sales($o, fn () => SalesFixtures::vendor()->id)],
+            'tax-rates.update' => fn (Tenant $o): array => ['PATCH', '/api/v1/tax-rates/'.self::sales($o, fn () => SalesFixtures::taxRate()->id), ['name' => 'hijacked']],
+            'bank-accounts.update' => fn (Tenant $o): array => ['PATCH', '/api/v1/bank-accounts/'.self::sales($o, fn () => SalesFixtures::bank()->id), ['name' => 'hijacked']],
+
+            'invoices.show' => fn (Tenant $o): array => ['GET', '/api/v1/invoices/'.self::draftInvoiceIn($o)],
+            'invoices.update' => fn (Tenant $o): array => ['PATCH', '/api/v1/invoices/'.self::draftInvoiceIn($o), ['notes' => 'hijacked']],
+            'invoices.destroy' => fn (Tenant $o): array => ['DELETE', '/api/v1/invoices/'.self::draftInvoiceIn($o)],
+            'invoices.issue' => fn (Tenant $o): array => ['POST', '/api/v1/invoices/'.self::draftInvoiceIn($o).'/issue'],
+            'invoices.void' => fn (Tenant $o): array => ['POST', '/api/v1/invoices/'.self::issuedInvoiceIn($o).'/void'],
+            'invoices.send' => fn (Tenant $o): array => ['POST', '/api/v1/invoices/'.self::issuedInvoiceIn($o).'/send'],
+            'invoices.pdf' => fn (Tenant $o): array => ['GET', '/api/v1/invoices/'.self::issuedInvoiceIn($o).'/pdf'],
+            // A valid signature for the other tenant's invoice: the session and
+            // tenant scope must still refuse it.
+            'invoices.pdf.download' => fn (Tenant $o): array => ['GET', URL::temporarySignedRoute(
+                'invoices.pdf.download', now()->addMinutes(5), ['invoice' => self::issuedInvoiceIn($o)],
+            )],
+
+            'credit-notes.show' => fn (Tenant $o): array => ['GET', '/api/v1/credit-notes/'.self::draftCreditNoteIn($o)],
+            'credit-notes.update' => fn (Tenant $o): array => ['PATCH', '/api/v1/credit-notes/'.self::draftCreditNoteIn($o), ['notes' => 'hijacked']],
+            'credit-notes.destroy' => fn (Tenant $o): array => ['DELETE', '/api/v1/credit-notes/'.self::draftCreditNoteIn($o)],
+            'credit-notes.issue' => fn (Tenant $o): array => ['POST', '/api/v1/credit-notes/'.self::draftCreditNoteIn($o).'/issue'],
+            'credit-notes.void' => fn (Tenant $o): array => ['POST', '/api/v1/credit-notes/'.self::draftCreditNoteIn($o).'/void'],
+            'credit-notes.allocate' => fn (Tenant $o): array => ['POST', '/api/v1/credit-notes/'.self::draftCreditNoteIn($o).'/allocate', ['invoice_id' => 1, 'amount' => 1]],
+
+            'bills.show' => fn (Tenant $o): array => ['GET', '/api/v1/bills/'.self::billIn($o)],
+            'bills.update' => fn (Tenant $o): array => ['PATCH', '/api/v1/bills/'.self::billIn($o), ['notes' => 'hijacked']],
+            'bills.destroy' => fn (Tenant $o): array => ['DELETE', '/api/v1/bills/'.self::billIn($o)],
+            'bills.approve' => fn (Tenant $o): array => ['POST', '/api/v1/bills/'.self::billIn($o).'/approve'],
+            'bills.void' => fn (Tenant $o): array => ['POST', '/api/v1/bills/'.self::billIn($o).'/void'],
+            'bills.attachments.store' => fn (Tenant $o): array => ['POST', '/api/v1/bills/'.self::billIn($o).'/attachments'],
+
+            'expenses.show' => fn (Tenant $o): array => ['GET', '/api/v1/expenses/'.self::expenseIn($o)],
+            'expenses.void' => fn (Tenant $o): array => ['POST', '/api/v1/expenses/'.self::expenseIn($o).'/void'],
+            'expenses.attachments.store' => fn (Tenant $o): array => ['POST', '/api/v1/expenses/'.self::expenseIn($o).'/attachments'],
+
+            'attachments.destroy' => fn (Tenant $o): array => ['DELETE', '/api/v1/attachments/'.self::attachmentIn($o)],
+            'attachments.download' => fn (Tenant $o): array => ['GET', URL::temporarySignedRoute(
+                'attachments.download', now()->addMinutes(5), ['attachment' => self::attachmentIn($o)],
+            )],
+
+            'payments.show' => fn (Tenant $o): array => ['GET', '/api/v1/payments/'.self::paymentIn($o)],
+            'payments.allocate' => fn (Tenant $o): array => ['POST', '/api/v1/payments/'.self::paymentIn($o).'/allocate', ['allocations' => [['document_id' => 1, 'amount' => 1]]]],
+            'payments.reverse' => fn (Tenant $o): array => ['POST', '/api/v1/payments/'.self::paymentIn($o).'/reverse'],
         ];
     }
 
@@ -111,6 +167,67 @@ final class IsolationCases
     private static function postedIn(Tenant $tenant): int
     {
         return self::ledgerTenant($tenant, fn (): int => LedgerFixtures::post()->id);
+    }
+
+    /**
+     * @param  Closure(): int  $callback
+     */
+    private static function sales(Tenant $tenant, Closure $callback): int
+    {
+        return self::ledgerTenant($tenant, $callback);
+    }
+
+    private static function draftInvoiceIn(Tenant $tenant): int
+    {
+        return self::ledgerTenant($tenant, fn (): int => app(SaveInvoiceDraft::class)
+            ->execute(null, SalesFixtures::invoicePayload(SalesFixtures::customer()))->id);
+    }
+
+    private static function issuedInvoiceIn(Tenant $tenant): int
+    {
+        return self::ledgerTenant($tenant, fn (): int => SalesFixtures::issuedInvoice(SalesFixtures::customer())->id);
+    }
+
+    private static function draftCreditNoteIn(Tenant $tenant): int
+    {
+        return self::ledgerTenant($tenant, function (): int {
+            $payload = SalesFixtures::invoicePayload(SalesFixtures::customer());
+            unset($payload['fx_rate']);
+
+            return app(SaveCreditNoteDraft::class)->execute(null, $payload)->id;
+        });
+    }
+
+    private static function billIn(Tenant $tenant): int
+    {
+        return self::ledgerTenant($tenant, fn (): int => SalesFixtures::approvedBill(SalesFixtures::vendor())->id);
+    }
+
+    private static function expenseIn(Tenant $tenant): int
+    {
+        return self::ledgerTenant($tenant, fn (): int => app(RecordExpense::class)->execute([
+            'bank_account_id' => SalesFixtures::bank()->id,
+            'expense_date' => '2026-07-15',
+            'lines' => [['description' => 'Taxi', 'quantity' => '1', 'unit_price' => 20_00, 'account_id' => LedgerFixtures::account('5800')]],
+        ])->id);
+    }
+
+    private static function attachmentIn(Tenant $tenant): int
+    {
+        return self::ledgerTenant($tenant, fn (): int => Attachment::query()->create([
+            'attachable_type' => 'bills',
+            'attachable_id' => self::billIn($tenant),
+            'disk' => 'local',
+            'path' => 'attachments/none.pdf',
+            'original_name' => 'receipt.pdf',
+            'mime' => 'application/pdf',
+            'size_bytes' => 100,
+        ])->id);
+    }
+
+    private static function paymentIn(Tenant $tenant): int
+    {
+        return self::ledgerTenant($tenant, fn (): int => SalesFixtures::received(SalesFixtures::customer(), 10_00)->id);
     }
 
     /**

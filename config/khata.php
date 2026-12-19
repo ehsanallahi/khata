@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+
+    /*
+    | Where private documents live. Both default to the private local disk
+    | (storage/app/private, outside the web root); point them at an S3-style
+    | disk in production (FR-4.3, §6).
+    */
+
+    'documents_disk' => env('KHATA_DOCUMENTS_DISK', 'local'),
+
+    'attachments_disk' => env('KHATA_ATTACHMENTS_DISK', 'local'),
+
+    /*
+    | Minutes a signed download link stays valid.
+    */
+
+    'signed_url_minutes' => 10,
+
+];

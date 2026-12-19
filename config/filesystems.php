@@ -35,7 +35,10 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Off: Laravel's own signed file route checks no session or
+            // tenant. Private files (attachments, invoice PDFs) are served
+            // only by the app's authorised routes (§6).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
