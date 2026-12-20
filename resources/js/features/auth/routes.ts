@@ -8,3 +8,13 @@ export const authRoutes: RouteRecordRaw[] = [
         meta: { guest: true },
     },
 ];
+
+/** Inside the app shell. Reachable with no active tenant: it is the user's own. */
+export const accountRoutes: RouteRecordRaw[] = [
+    {
+        path: 'account/password',
+        name: 'account-password',
+        component: () => import('./ChangePasswordView.vue'),
+        meta: { tenantless: true },
+    },
+];

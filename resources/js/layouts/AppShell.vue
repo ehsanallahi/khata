@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import TenantSwitcher from '@/features/auth/TenantSwitcher.vue';
 import { useSessionStore } from '@/features/auth/store';
 import { t, type MessageKey } from '@/i18n';
@@ -10,6 +10,7 @@ import { t, type MessageKey } from '@/i18n';
  */
 const session = useSessionStore();
 const router = useRouter();
+const route = useRoute();
 
 interface NavItem {
     to: string;
@@ -85,7 +86,13 @@ async function logout(): Promise<void> {
             <span class="font-semibold">{{ t('app.name') }}</span>
             <div class="flex items-center gap-4">
                 <TenantSwitcher />
-                <span class="text-slate-300">{{ session.user?.name }}</span>
+                <RouterLink
+                    :to="{ name: 'account-password' }"
+                    class="rounded px-2 py-1 text-slate-300 hover:bg-slate-700 hover:text-white"
+                    :title="t('account.password.link_title')"
+                >
+                    {{ session.user?.name }}
+                </RouterLink>
                 <button type="button" class="rounded px-2 py-1 hover:bg-slate-700" @click="logout">
                     {{ t('auth.logout') }}
                 </button>
@@ -110,7 +117,7 @@ async function logout(): Promise<void> {
             </nav>
 
             <main class="min-w-0 flex-1 overflow-auto p-4">
-                <p v-if="session.activeTenant === null" role="status" class="rounded border border-amber-300 bg-amber-50 px-3 py-2">
+                <p v-if="session.activeTenant === null && route.meta.tenantless !== true" role="status" class="rounded border border-amber-300 bg-amber-50 px-3 py-2">
                     {{ t('shell.no_tenant') }}
                 </p>
                 <RouterView v-else />

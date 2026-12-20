@@ -67,6 +67,31 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 Do not run `db:seed` in production: it creates the demo tenant and its
 `password` logins.
 
+### The first company
+
+There is no sign-up screen. Create each company and its owner from the
+server:
+
+```sh
+php artisan tenant:create "Acme Traders" --currency=PKR --fiscal-start=7 \
+  --timezone=Asia/Karachi --owner-email=owner@acme.example --owner-name="Ayesha Khan"
+```
+
+- The command asks for anything you leave out. It asks for the owner's
+  password twice and never takes it as an option, so the password stays out
+  of your shell history.
+- If the owner's email already belongs to a user, that user becomes the
+  owner, and their password is left unchanged. This is how one person owns
+  several companies.
+- With `--no-interaction` (for scripts), a new owner gets a generated
+  password, printed once. Pass it on securely; the owner should change it
+  after signing in (click their name at the top right). There is no
+  forgotten-password reset yet: a lost password is reset from the server.
+- The company starts with the default chart of accounts and the fiscal year
+  containing today already open.
+- `--currency` is the base currency every report is in. It can't be changed
+  later.
+
 ## 4. nginx
 
 Point the server root at `public/` and send everything to `index.php`. The

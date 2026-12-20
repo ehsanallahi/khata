@@ -203,7 +203,14 @@ Reports can be downloaded with **Export CSV** or **Export PDF**.
   Central Bank rates daily, set `KHATA_RATES_PROVIDER=frankfurter` in `.env`.
   A fetched rate never replaces one you entered.
 
-## 10. History and roles
+## 10. Your password
+
+Click your name at the top right to open **Change password**. Enter your
+current password, then the new one twice. It must be at least 12 characters.
+Changing it signs you out on every other browser and device; the one you're
+using stays signed in.
+
+## 11. History and roles
 
 - Each record (invoice, bill, payment, journal entry, customer, vendor) has a
   **History** panel. It shows who created, changed, posted, reversed, closed

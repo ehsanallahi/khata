@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Auth\ChangePassword;
 use App\Actions\Auth\LogIn;
 use App\Actions\Auth\LogOut;
 use App\Actions\Auth\SwitchTenant;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ChangePasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\SwitchTenantRequest;
 use App\Http\Resources\SessionResource;
@@ -39,6 +41,13 @@ final class AuthController extends Controller
     public function me(Request $request): SessionResource
     {
         return new SessionResource($this->user($request));
+    }
+
+    public function changePassword(ChangePasswordRequest $request, ChangePassword $changePassword): Response
+    {
+        $changePassword->execute($request->session(), $this->user($request), $request->string('password')->toString());
+
+        return response()->noContent();
     }
 
     public function switchTenant(SwitchTenantRequest $request, SwitchTenant $switchTenant): SessionResource

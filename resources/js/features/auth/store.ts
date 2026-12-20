@@ -52,9 +52,14 @@ export const useSessionStore = defineStore('session', () => {
         user.value = null;
     }
 
+    /** The server keeps this session signed in and ends the user's others. */
+    async function changePassword(currentPassword: string, password: string, passwordConfirmation: string): Promise<void> {
+        await sessionApi.changePassword(currentPassword, password, passwordConfirmation);
+    }
+
     async function switchTenant(tenantId: number): Promise<void> {
         user.value = await sessionApi.switchTenant(tenantId);
     }
 
-    return { user, loaded, isAuthenticated, activeTenant, role, canWrite, isOwner, load, login, logout, switchTenant };
+    return { user, loaded, isAuthenticated, activeTenant, role, canWrite, isOwner, load, login, logout, changePassword, switchTenant };
 });

@@ -78,4 +78,15 @@ describe('session store', () => {
 
         expect(session.user).toBeNull();
     });
+    it('changes the password without touching the signed-in user', async () => {
+        vi.spyOn(sessionApi, 'me').mockResolvedValue(user);
+        const change = vi.spyOn(sessionApi, 'changePassword').mockResolvedValue();
+        const session = useSessionStore();
+        await session.load();
+
+        await session.changePassword('old-secret', 'a-new-long-secret', 'a-new-long-secret');
+
+        expect(change).toHaveBeenCalledWith('old-secret', 'a-new-long-secret', 'a-new-long-secret');
+        expect(session.user?.email).toBe('ada@example.test');
+    });
 });

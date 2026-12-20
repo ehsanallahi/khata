@@ -47,6 +47,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
     Route::get('auth/me', [AuthController::class, 'me'])->name('auth.me');
     Route::post('auth/tenant', [AuthController::class, 'switchTenant'])->name('auth.tenant');
+    // Throttled: the current password is checked here, so it could be guessed.
+    Route::post('auth/password', [AuthController::class, 'changePassword'])
+        ->middleware('throttle:6,1')
+        ->name('auth.password');
 
     Route::middleware(['tenant', 'idempotent'])->group(function (): void {
         Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');

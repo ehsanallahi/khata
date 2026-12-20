@@ -1,7 +1,7 @@
 import type { Pinia } from 'pinia';
 import { createRouter, createWebHistory, type Router } from 'vue-router';
 import { accountsRoutes } from '@/features/accounts/routes';
-import { authRoutes } from '@/features/auth/routes';
+import { accountRoutes, authRoutes } from '@/features/auth/routes';
 import { useSessionStore } from '@/features/auth/store';
 import { bankingRoutes } from '@/features/banking/routes';
 import { dashboardRoutes } from '@/features/dashboard/routes';
@@ -16,6 +16,8 @@ declare module 'vue-router' {
     interface RouteMeta {
         /** Only reachable when signed out (e.g. login). */
         guest?: boolean;
+        /** Shown even when the user has no active tenant (e.g. their own password). */
+        tenantless?: boolean;
     }
 }
 
@@ -36,6 +38,7 @@ export function createAppRouter(pinia: Pinia): Router {
                     ...bankingRoutes,
                     ...reportsRoutes,
                     ...settingsRoutes,
+                    ...accountRoutes,
                 ],
             },
             { path: '/:pathMatch(.*)*', redirect: '/' },
