@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useSessionStore } from '@/features/auth/store';
 import { usePurchasesStore } from '@/features/purchases/store';
 import { useSalesStore } from '@/features/sales/store';
@@ -70,6 +70,10 @@ const attempted = ref(false);
 const saving = ref(false);
 const error = ref<unknown>(null);
 let key = newIdempotencyKey();
+// The dialog's opening load (pickers, then the party's open documents). A
+// submit during it waits for it, rather than failing on an amount that has not
+// been filled in yet.
+let opening: Promise<void> = Promise.resolve();
 
 const received = computed(() => props.direction === 'received');
 const partyOptions = computed(() => (received.value ? sales.customerOptions : purchases.vendorOptions));
@@ -110,8 +114,11 @@ watch(
         attempted.value = false;
         error.value = null;
         key = newIdempotencyKey();
-        await Promise.all([settings.ensureReference(), received.value ? sales.ensurePicker() : purchases.ensurePicker()]);
-        await loadDocuments();
+        opening = (async () => {
+            await Promise.all([settings.ensureReference(), received.value ? sales.ensurePicker() : purchases.ensurePicker()]);
+            await loadDocuments();
+        })();
+        await opening;
     },
 );
 
@@ -235,6 +242,8 @@ const problem = computed<string | null>(() => {
 });
 
 async function submit(): Promise<void> {
+    await opening;
+    await nextTick(); // let the preset rows fill in the amount
     attempted.value = true;
     if (problem.value !== null || form.partyId === null || form.bankId === null || typedAmount.value === null) {
         return;

@@ -63,7 +63,9 @@ it('produces profit and loss and balance sheet with comparatives and exports', f
     ($this->as)()->getJson("/api/v1/reports/general-ledger?account_id={$arAccountId}&from=2026-07-01&to=2026-07-31")
         ->assertOk()
         ->assertJsonPath('data.attributes.opening.amount', 200_00)
-        ->assertJsonPath('data.attributes.closing.amount', 700_00);
+        ->assertJsonPath('data.attributes.closing.amount', 700_00)
+        ->assertJsonPath('data.attributes.meta.from', 1)
+        ->assertJsonPath('data.attributes.meta.to', fn (int $to): bool => $to >= 1);
     ($this->as)()->get("/api/v1/reports/general-ledger?account_id={$arAccountId}&from=2026-07-01&to=2026-07-31&export=csv")->assertOk();
     ($this->as)()->get("/api/v1/reports/general-ledger?account_id={$arAccountId}&from=2026-07-01&to=2026-07-31&export=pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
 });

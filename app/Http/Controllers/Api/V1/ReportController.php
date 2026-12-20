@@ -326,6 +326,9 @@ final class ReportController extends Controller
                     'last_page' => $ledger['lines']->lastPage(),
                     'per_page' => $ledger['lines']->perPage(),
                     'total' => $ledger['lines']->total(),
+                    // First and last row numbers on this page, as every list sends.
+                    'from' => $ledger['lines']->firstItem(),
+                    'to' => $ledger['lines']->lastItem(),
                 ],
             ],
         ]]);

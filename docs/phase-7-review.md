@@ -101,10 +101,52 @@ settle them.
   `AccountsApiTest`, `AuditLogTest` and `PeriodsAndChartTest` are updated.
 - **`composer test` no longer stops after 300 seconds.** The script calls
   `Composer\Config::disableProcessTimeout`.
-- **`Reports100kGateTest` runs `ANALYZE` before its bulk update.** After
-  another test's rolled-back transaction, autovacuum could record the journal
-  tables as empty. The trigger queries then chose sequential scans, and the
-  test hung for over 30 minutes. With `ANALYZE` it takes about 45 seconds.
+- **Two tests grow tables from empty inside one transaction, and both now
+  plan accordingly.** After earlier tests roll back, autovacuum records the
+  journal tables as empty. Plans made on that belief, including the triggers'
+  cached plans, scan whole tables as the rows pile up. `DemoSeederTest` took
+  813 s in the full suite, against about 150 s alone, and `Reports100kGateTest`
+  once hung for over 30 minutes. Both now set `plan_cache_mode =
+  force_custom_plan` for their transaction and run `ANALYZE` after each bulk
+  load. Only the tests are changed; real postings commit as they go.
+
+### Found by walking through the demo in a browser
+
+All 38 screens were opened as the owner. Then the main flows were driven:
+- invoices, credit notes, bills and expenses;
+- payments, including EUR into USD;
+- a journal entry and its reversal;
+- a full reconciliation to $0.00, then finalised;
+- report exports and drill-through;
+- revaluing and closing November;
+- posting into a closed month (refused);
+- changing the password;
+- the viewer and accountant roles.
+
+These were fixed:
+
+- **Paged lists showed "0–0 of 0tal" and "Page 1 of 1s"** on every screen with
+  a pager. `t()` replaced placeholders one after another, so `:to` ate the
+  start of `:total`, and `:page` the start of `:pages`. It now reads each
+  placeholder whole (`resources/js/i18n/index.test.ts`).
+- **The general ledger said "0–0 of 9".** Its endpoint sent no `from` or
+  `to`, and the view blanked them. The endpoint now sends both, like every
+  other list.
+- **A quick click on "Record receipt" did nothing.** Clicked while the dialog
+  was still loading the open invoices, the amount was still empty. The dialog
+  refused, then the message vanished when the amount filled in. Submitting now
+  waits for the dialog to finish loading.
+- **The reconciliation panel reused one Idempotency-Key per statement line.**
+  A second, different request on the same line (create an entry, then match a
+  suggestion) was refused with `idempotency_key_reused`. Keys are now per
+  distinct request, through `resources/js/lib/requestKeys.ts`. A retry of the
+  same request still reuses its key.
+- **The demo's cash account went negative** (−$374), because cash expenses had
+  no funding. A quarterly $400 petty-cash top-up from the bank keeps it between
+  about $1,200 and $1,700.
+
+Noted, not changed: the P&L PDF is 1.4 MB for one page, probably from
+embedded fonts. The dashboard shows only the currency, timezone and role.
 
 ## Files
 

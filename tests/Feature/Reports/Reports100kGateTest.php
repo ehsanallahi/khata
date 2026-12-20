@@ -35,6 +35,12 @@ it('reconciles trial balance, profit and loss, balance sheet, and general ledger
     $now = now()->toDateTimeString();
 
     DB::statement('set constraints all deferred');
+    // The tables grow from empty to 100,000 rows inside this one transaction.
+    // If an earlier test's rollback left autovacuum recording them as empty,
+    // a trigger plan cached early would scan instead of using an index. Plan
+    // each trigger call afresh, and ANALYZE (it sees this transaction's rows)
+    // after each bulk insert.
+    DB::statement('set local plan_cache_mode = force_custom_plan');
 
     $pairs = [
         [$bankId, $incomeId, 1_500],
@@ -64,6 +70,7 @@ it('reconciles trial balance, profit and loss, balance sheet, and general ledger
         }
         DB::table('journal_entries')->insert($rows);
     }
+    DB::statement('analyze journal_entries');
 
     $entryIds = DB::table('journal_entries')
         ->where('tenant_id', $tenant->id)
@@ -106,11 +113,7 @@ it('reconciles trial balance, profit and loss, balance sheet, and general ledger
         DB::table('journal_lines')->insert($lineRows);
     }
 
-    // The posting triggers plan their per-row queries from table statistics.
-    // If an earlier test's rollback left autovacuum recording these tables as
-    // empty, they would scan instead of using indexes and this update would
-    // run for many minutes. ANALYZE sees this transaction's own rows.
-    DB::statement('analyze journal_entries, journal_lines');
+    DB::statement('analyze journal_lines');
 
     DB::statement(<<<'SQL'
         update journal_entries

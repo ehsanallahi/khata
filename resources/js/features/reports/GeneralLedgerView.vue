@@ -123,7 +123,7 @@ onMounted(async () => {
             </table>
             <div class="border-t border-slate-200 p-2">
                 <Pager
-                    :meta="{ ...store.generalLedger.meta, from: null, to: null }"
+                    :meta="store.generalLedger.meta"
                     @change="load"
                 />
             </div>

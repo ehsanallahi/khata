@@ -62,7 +62,7 @@ use RaviStack\Ledger\Period\PeriodStatus;
  *  - 40 customers (one in EUR, paying into the USD account: cross-currency
  *    receipts at a rising rate, so realised FX is a gain), 16 vendors
  *  - 300 invoices: drafts, voids, credited, paid, part-paid and overdue
- *  - 200 bills, card and cash expenses, an opening capital entry
+ *  - 200 bills, card and cash expenses, quarterly petty-cash top-ups, an opening capital entry
  *  - the fiscal year that has ended revalued and closed into retained earnings
  *  - the operating account's statements for the last two full months: the
  *    first reconciled and finalised, the second imported and left unmatched,
@@ -502,7 +502,20 @@ final class DemoDataset
     {
         $months = (int) $this->start->diffInMonths($this->today->startOfMonth()) + 1;
 
+        $base = new Currency('USD');
+
         for ($m = 0; $m < $months; $m++) {
+            // Petty cash is topped up from the bank each quarter, so the
+            // cash account never runs below zero.
+            if ($m % 3 === 0) {
+                $topUp = (new JournalEntryBuilder($base, $this->start->addMonths($m)->toDateTimeImmutable(), 'Petty cash top-up'))
+                    ->debit($this->account('1110'), Money::of(400_00, $base))
+                    ->credit($this->account('1120'), Money::of(400_00, $base))
+                    ->reference('PETTY')
+                    ->build();
+                app(PostJournalEntry::class)->execute($topUp);
+            }
+
             foreach ([['Team lunch', '5800', $this->cash, 40_00, 160_00], ['Taxi to client site', '5800', $this->cash, 18_00, 65_00], ['Printer toner', '5500', $this->bank, 85_00, 140_00]] as [$what, $account, $paidFrom, $min, $max]) {
                 $day = $this->start->addMonths($m)->addDays(mt_rand(3, 25));
                 if ($day->gte($this->today)) {

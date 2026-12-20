@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { t } from '@/i18n';
-import { newIdempotencyKey } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatMoney } from '@/lib/money';
+import { createRequestKeys } from '@/lib/requestKeys';
 import type { ComboboxOption } from '@/ui/combobox';
 import Combobox from '@/ui/Combobox.vue';
 import MoneyText from '@/ui/MoneyText.vue';
@@ -32,7 +32,8 @@ const error = ref<string | null>(null);
 const accountId = ref<number | null>(null);
 const description = ref('');
 const fxRate = ref('');
-const idempotencyKey = ref(newIdempotencyKey());
+// One key per distinct request on this line; see createRequestKeys.
+const { keyFor, reset: resetKeys } = createRequestKeys();
 
 const isForeign = computed(() => props.currency !== props.baseCurrency);
 
@@ -49,7 +50,7 @@ watch(
     () => props.line.id,
     async () => {
         error.value = null;
-        idempotencyKey.value = newIdempotencyKey();
+        resetKeys();
         accountId.value = props.line.proposal?.account?.id ?? null;
         description.value = props.line.proposal?.description ?? props.line.description;
         fxRate.value = '';
@@ -73,7 +74,8 @@ async function applySuggestion(suggestion: MatchSuggestion): Promise<void> {
     submitting.value = true;
     error.value = null;
     try {
-        await bankingApi.matchLine(props.line.id, { journal_line_ids: suggestion.journal_line_ids }, { idempotencyKey: idempotencyKey.value });
+        const body = { journal_line_ids: suggestion.journal_line_ids };
+        await bankingApi.matchLine(props.line.id, body, { idempotencyKey: keyFor(['match', body]) });
         emit('done');
     } catch (caught) {
         error.value = errorMessage(caught);
@@ -100,13 +102,10 @@ async function submitManual(): Promise<void> {
             if (remainderPayload === null) {
                 return;
             }
-            await bankingApi.createEntry(props.line.id, remainderPayload, { idempotencyKey: idempotencyKey.value });
+            await bankingApi.createEntry(props.line.id, remainderPayload, { idempotencyKey: keyFor(['entry', remainderPayload]) });
         } else {
-            await bankingApi.matchLine(
-                props.line.id,
-                { journal_line_ids: props.selectedIds, remainder: remainderPayload },
-                { idempotencyKey: idempotencyKey.value },
-            );
+            const body = { journal_line_ids: props.selectedIds, remainder: remainderPayload };
+            await bankingApi.matchLine(props.line.id, body, { idempotencyKey: keyFor(['match', body]) });
         }
         emit('done');
     } catch (caught) {

@@ -84,7 +84,7 @@ export interface GeneralLedgerAttributes {
     opening: Money;
     closing: Money;
     lines: GeneralLedgerLine[];
-    meta: { current_page: number; last_page: number; per_page: number; total: number };
+    meta: { current_page: number; last_page: number; per_page: number; total: number; from: number | null; to: number | null };
 }
 
 export interface AgedPartyRow {
