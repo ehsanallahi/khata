@@ -26,6 +26,16 @@ return [
     | reference rates daily (rates:fetch); a recorded rate is never replaced.
     */
 
+    /*
+    | Proxies whose X-Forwarded-* headers are trusted: "*" behind a platform
+    | proxy such as Render's, where the app is reachable only through the
+    | proxy; empty when nginx serves the app directly (DEPLOY.md). Without it
+    | a proxied app sees plain HTTP and every visitor shares one IP, which
+    | the login rate limit would then apply to everyone at once.
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES') ?: null,
+
     'rates' => [
         'provider' => env('KHATA_RATES_PROVIDER') ?: null,
         'frankfurter_url' => env('KHATA_FRANKFURTER_URL', 'https://api.frankfurter.app'),

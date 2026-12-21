@@ -1,0 +1,30 @@
+# Render Blueprint for the free Khata demo. See docs/DEPLOY-RENDER-FREE.md.
+# The database is on Neon (Render's free Postgres is deleted after 30 days).
+services:
+  - type: web
+    name: khata
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /up
+    envVars:
+      - key: APP_KEY
+        generateValue: true
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        sync: false          # the Neon connection string, entered on first deploy
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync          # no worker on the free plan: jobs run in the request
+      - key: MAIL_MAILER
+        value: log
+      - key: TRUSTED_PROXIES
+        value: "*"
+      - key: LOG_LEVEL
+        value: info

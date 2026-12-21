@@ -11,6 +11,7 @@ use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +49,11 @@ final class AppServiceProvider extends ServiceProvider
         // audit trail. Abilities with no model behind them live here.
         Gate::define('view-reports', fn (User $user): bool => app(TenantContext::class)->role() !== null);
         Gate::define('view-audit-log', fn (User $user): bool => app(TenantContext::class)->role() !== null);
+
+        $proxies = config('khata.trusted_proxies');
+        if (is_string($proxies) && $proxies !== '') {
+            TrustProxies::at($proxies === '*' ? '*' : array_map(trim(...), explode(',', $proxies)));
+        }
 
         // §6: rate limiting on auth routes.
         RateLimiter::for('login', fn (Request $request): Limit => Limit::perMinute(5)->by(
