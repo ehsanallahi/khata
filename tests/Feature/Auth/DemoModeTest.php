@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\Hash;
 
 it('marks the page only in demo mode', function (bool $demo): void {
     config(['khata.demo' => $demo]);
+    // CI's PHP job does not build the front end; the page's asset tags are
+    // not what this test is about.
+    $this->withoutVite();
 
     $response = $this->get('/login')->assertOk();
 
