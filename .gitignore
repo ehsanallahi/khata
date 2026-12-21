@@ -28,3 +28,6 @@ Thumbs.db
 
 # Local tooling caches
 /storage/framework/cache/phpstan
+
+# Launch-video renders and their work files
+/brag-output
