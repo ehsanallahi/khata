@@ -3,6 +3,8 @@ import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { t } from '@/i18n';
 import { errorMessage, fieldError } from '@/lib/errors';
+import DemoLogins from './DemoLogins.vue';
+import { DEMO_PASSWORD } from './demo';
 import { useSessionStore } from './store';
 
 const session = useSessionStore();
@@ -33,10 +35,16 @@ async function submit(): Promise<void> {
         submitting.value = false;
     }
 }
+
+function signInAs(email: string): void {
+    form.email = email;
+    form.password = DEMO_PASSWORD;
+    void submit();
+}
 </script>
 
 <template>
-    <main class="flex min-h-screen items-center justify-center bg-slate-100 p-4">
+    <main class="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-100 p-4">
         <form class="w-full max-w-sm space-y-4 rounded border border-slate-300 bg-white p-6" novalidate @submit.prevent="submit">
             <h1 class="text-lg font-semibold text-slate-900">{{ t('auth.title') }}</h1>
 
@@ -85,5 +93,7 @@ async function submit(): Promise<void> {
                 {{ submitting ? t('auth.submitting') : t('auth.submit') }}
             </button>
         </form>
+
+        <DemoLogins :disabled="submitting" @pick="signInAs" />
     </main>
 </template>

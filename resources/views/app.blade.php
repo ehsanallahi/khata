@@ -4,6 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ config('app.name') }}</title>
+    @if (config('khata.demo'))
+    <meta name="khata-demo" content="1">
+    @endif
     @vite(['resources/css/app.css', 'resources/js/app.ts'])
 </head>
 <body>

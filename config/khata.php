@@ -34,6 +34,14 @@ return [
     | the login rate limit would then apply to everyone at once.
     */
 
+    /*
+    | Public demo mode (docs/DEPLOY-RENDER-FREE.md): the sign-in page lists
+    | the demo logins, and passwords cannot be changed, so one visitor
+    | cannot lock the others out. Never set it on a real installation.
+    */
+
+    'demo' => (bool) env('KHATA_DEMO', false),
+
     'trusted_proxies' => env('TRUSTED_PROXIES') ?: null,
 
     'rates' => [

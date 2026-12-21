@@ -26,6 +26,8 @@ services:
         value: sync          # no worker on the free plan: jobs run in the request
       - key: MAIL_MAILER
         value: log
+      - key: KHATA_DEMO
+        value: "true"        # demo logins on the sign-in page; passwords fixed
       - key: TRUSTED_PROXIES
         value: "*"
       - key: LOG_LEVEL
