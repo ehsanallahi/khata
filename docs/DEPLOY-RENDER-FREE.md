@@ -106,6 +106,8 @@ hand instead:
 | `QUEUE_CONNECTION` | `sync` |
 | `MAIL_MAILER` | `log` |
 | `TRUSTED_PROXIES` | `*` |
+| `KHATA_DEMO` | `true` |
+| `APP_NAME` | `Khata` |
 
 You don't need to set `APP_URL`. The container reads its own address from
 Render when it starts.
@@ -113,7 +115,11 @@ Render when it starts.
 ## Step 5: Try it
 
 Open the address at the top of the service page, for example
-`https://khata-ab12.onrender.com`. Sign in as:
+`https://khata-ab12.onrender.com`.
+
+`KHATA_DEMO=true` puts these logins on the sign-in page, each with a
+**Sign in** button. It also stops visitors changing the shared passwords.
+Never set it on a real installation. The logins are:
 
 | Login | Password | Can |
 | --- | --- | --- |
@@ -131,6 +137,33 @@ Check an invoice PDF and a report export too.
 
 Render's free plan gives 750 instance hours a month. One service running all
 month uses about 744, so this fits.
+
+## Step 7: Reset the demo every night
+
+Visitors signed in as the owner can post entries, close months and lock
+periods, and none of that can be undone. Posted entries can only be reversed,
+and locking is permanent. The **Reset public demo** workflow
+([.github/workflows/demo-reset.yml](../.github/workflows/demo-reset.yml))
+puts the demo back every night at 03:00 Pakistan time. It does three things:
+1. Builds a fresh demo company from the seeder, so its dates are current.
+2. Checks its balances.
+3. Swaps it into Neon in one transaction. The site never sees a half-reset
+   database, and if anything fails the old data stays.
+
+It needs the Neon connection string as a repository secret:
+
+1. On GitHub, open the repo, then **Settings → Secrets and variables →
+   Actions → New repository secret**.
+2. Set **Name** to `DEMO_DATABASE_URL`, and **Secret** to the Neon connection
+   string from step 2 (pooling off).
+3. Click **Add secret**.
+
+To reset straight away: **Actions → Reset public demo → Run workflow**. The
+run's summary shows how many journal entries the demo has afterwards. A reset
+signs everyone out.
+
+GitHub pauses scheduled workflows in a repository with no activity for 60
+days. If the nightly reset stops, **Run workflow** once, or push a commit.
 
 ## Updating
 
@@ -154,9 +187,5 @@ last red lines.
 
 **Slow pages.** Check that Render and Neon are both in Frankfurt.
 
-**Start the demo again.** Visitors signed in as the owner can post entries,
-and posted entries can't be deleted, only reversed. To reset:
-1. Delete the Neon project.
-2. Create a new one (step 2) and load the dump (step 3).
-3. Paste the new connection string into Render under **Environment →
-   DB_URL**. Render redeploys.
+**Start the demo again now.** **Actions → Reset public demo → Run
+workflow** (step 7).

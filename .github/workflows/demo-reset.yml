@@ -1,0 +1,93 @@
+name: Reset public demo
+
+# Rebuilds the demo company from the seeder and swaps it into the public demo
+# database (Neon), so whatever visitors posted is gone and the dates are
+# current again. Runs nightly, or by hand: Actions → Reset public demo → Run
+# workflow. Needs the repository secret DEMO_DATABASE_URL (the Neon
+# connection string, pooling off); without it the job does nothing.
+
+on:
+  schedule:
+    - cron: '0 22 * * *'      # 03:00 in Pakistan
+  workflow_dispatch:
+
+concurrency:
+  group: demo-reset
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: khata_demo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: khata_demo
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DEMO_DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL }}
+
+    steps:
+      - name: Check the secret
+        id: secret
+        run: |
+          if [ -z "$DEMO_DATABASE_URL" ]; then
+            echo "DEMO_DATABASE_URL is not set; nothing to reset." >> "$GITHUB_STEP_SUMMARY"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secret.outputs.present == 'true'
+
+      - uses: shivammathur/setup-php@v2
+        if: steps.secret.outputs.present == 'true'
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, pgsql, intl, mbstring, zip, bcmath
+          coverage: none
+
+      - name: Build the demo company
+        if: steps.secret.outputs.present == 'true'
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate
+          php artisan migrate --force
+          php artisan db:seed --force
+          php artisan ledger:balances
+
+      - name: Dump it
+        if: steps.secret.outputs.present == 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16
+          /usr/lib/postgresql/16/bin/pg_dump -Fc --no-owner --no-privileges \
+            "postgresql://postgres:postgres@127.0.0.1:5432/khata_demo" -f demo.dump
+
+      # --clean drops every object in the dump and recreates it, in one
+      # transaction: the live demo switches from the old data to the new at
+      # once, and an error leaves the old data in place.
+      - name: Swap it into the public demo
+        if: steps.secret.outputs.present == 'true'
+        run: |
+          /usr/lib/postgresql/16/bin/pg_restore --clean --if-exists --no-owner --no-privileges \
+            --no-comments --single-transaction --exit-on-error -d "$DEMO_DATABASE_URL" demo.dump
+          entries=$(/usr/lib/postgresql/16/bin/psql "$DEMO_DATABASE_URL" -tAc "select count(*) from journal_entries")
+          echo "Demo reset: $entries journal entries." >> "$GITHUB_STEP_SUMMARY"
