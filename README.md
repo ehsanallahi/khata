@@ -4,6 +4,13 @@ Multi-tenant double-entry bookkeeping for small businesses: invoices, bills,
 bank reconciliation and financial statements, all derived from a real ledger.
 Laravel 13 JSON API, Vue 3 + TypeScript SPA, PostgreSQL 16.
 
+**Live demo: [khata-00rw.onrender.com](https://khata-00rw.onrender.com)**.
+The sign-in page lists the demo logins (viewer, accountant, owner), and the
+demo company is reset every night. It runs on a free plan, so the first visit
+after a quiet spell can take about a minute while the server wakes.
+Deployment: [docs/DEPLOY.md](docs/DEPLOY.md) for your own server,
+[docs/DEPLOY-RENDER-FREE.md](docs/DEPLOY-RENDER-FREE.md) for the free demo.
+
 Requirements: [docs/SRS.md](docs/SRS.md). Working agreement: [CLAUDE.md](CLAUDE.md).
 
 ## The ledger invariants
