@@ -8,6 +8,8 @@ services:
     region: frankfurt
     healthCheckPath: /up
     envVars:
+      - key: APP_NAME
+        value: Khata
       - key: APP_KEY
         generateValue: true
       - key: DB_CONNECTION
