@@ -6,6 +6,8 @@ import { useSessionStore } from '@/features/auth/store';
 import { bankingRoutes } from '@/features/banking/routes';
 import { dashboardRoutes } from '@/features/dashboard/routes';
 import { journalRoutes } from '@/features/journal/routes';
+import { isDemo } from '@/features/auth/demo';
+import { landingRoutes } from '@/features/landing/routes';
 import { paymentsRoutes } from '@/features/payments/routes';
 import { purchasesRoutes } from '@/features/purchases/routes';
 import { reportsRoutes } from '@/features/reports/routes';
@@ -16,6 +18,8 @@ declare module 'vue-router' {
     interface RouteMeta {
         /** Only reachable when signed out (e.g. login). */
         guest?: boolean;
+        /** Reachable signed in or out (the landing page). */
+        public?: boolean;
         /** Shown even when the user has no active tenant (e.g. their own password). */
         tenantless?: boolean;
     }
@@ -26,6 +30,7 @@ export function createAppRouter(pinia: Pinia): Router {
         history: createWebHistory(),
         routes: [
             ...authRoutes,
+            ...landingRoutes,
             {
                 path: '/',
                 component: () => import('@/layouts/AppShell.vue'),
@@ -52,11 +57,25 @@ export function createAppRouter(pinia: Pinia): Router {
             await session.load();
         }
 
+        if (to.meta.public === true) {
+            return true;
+        }
+
         if (to.meta.guest === true) {
             return session.isAuthenticated ? { name: 'dashboard' } : true;
         }
 
-        return session.isAuthenticated ? true : { name: 'login', query: { redirect: to.fullPath } };
+        if (session.isAuthenticated) {
+            return true;
+        }
+
+        // The public demo greets signed-out visitors with the landing page;
+        // a real installation goes straight to sign-in.
+        if (to.name === 'dashboard' && isDemo()) {
+            return { name: 'landing' };
+        }
+
+        return { name: 'login', query: { redirect: to.fullPath } };
     });
 
     return router;
